@@ -6,3 +6,8 @@
 .voice-btn{flex:0 0 54px;width:54px;height:54px;min-height:54px;border-radius:50%;font-size:23px;background:#174b78;border:1px solid #3b91d0;box-shadow:0 0 0 4px #1a3a56}
 .voice-btn.listening{background:#8b3040;border-color:#ff8290;animation:voicePulse 1.15s infinite}
 @keyframes voicePulse{0%,100%{box-shadow:0 0 0 4px #552733}50%{box-shadow:0 0 0 10px #552733,0 0 22px #e65a70}}
+
+.keyboard-launch{padding:10px}
+.keyboard-launch button{width:100%;background:#174b78;border-color:#347eb5;color:#d9efff}
+.keyboard-dialog textarea{display:block;width:100%;min-height:100px;resize:vertical;padding:13px;border-radius:12px;background:#0b121c;color:#fff;border:1px solid #35465b;font:16px system-ui,-apple-system,sans-serif}
+.keyboard-dialog .primary{margin-top:12px}

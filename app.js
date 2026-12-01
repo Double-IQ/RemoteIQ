@@ -40,12 +40,16 @@ const $=s=>document.querySelector(s);let ws=null;const status=$(".status"),statu
      localStorage.removeItem("riq-token");
      setStatus("TV requires authorisation. Approve Remote-IQ once; the TV token will be saved for the next connection.");
     }
-    if(m.event==="ed.installedApp.get"){
+    if(m.event==="ed.installedApp.get"||m.event==="ed.edenApp.get"){
      clearTimeout(appScanTimer);
      const payload=m.data?.data??m.data;
-     discoveredApps=Array.isArray(payload)?payload:(Array.isArray(payload?.apps)?payload.apps:[]);
+     const list=Array.isArray(payload)?payload:(Array.isArray(payload?.apps)?payload.apps:(Array.isArray(payload?.appDatas)?payload.appDatas:[]));
+     const normalised=list.map(a=>({...a,appId:a.appId||a.app_id||a.id,name:a.name||a.title||a.appId||a.app_id||a.id})).filter(a=>a.appId);
+     const known=new Set(discoveredApps.map(a=>a.appId));
+     normalised.forEach(a=>{if(!known.has(a.appId)){discoveredApps.push(a);known.add(a.appId)}});
      showDiscoveredApps();
-     $("#appScanStatus").textContent=discoveredApps.length?"Found "+discoveredApps.length+" installed apps. Tap one to assign it.":"The TV replied, but no app list was found in its response.";
+     if(discoveredApps.length)$("#appScanStatus").textContent="Found "+discoveredApps.length+" installed apps. Tap one to assign it.";
+     else $("#appScanStatus").textContent="The TV answered, but did not include an app list.";
     }
     if(m.data?.token){localStorage.setItem(tokenKey,m.data.token);localStorage.setItem("riq-token",m.data.token);}
    }catch{}
@@ -81,10 +85,12 @@ function findTVApps(){
  discoveredApps=[];$("#discoveredApps").replaceChildren();
  $("#appScanStatus").textContent="Asking the TV for its installed apps…";
  try{
-  ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.installedApp.get",to:"host"}}));
   clearTimeout(appScanTimer);
-  appScanTimer=setTimeout(()=>{$("#appScanStatus").textContent="No app list received. This TV firmware may not support app discovery over the remote connection.";},7000);
- }catch(e){$("#appScanStatus").textContent="Could not request the app list."}
+  appScanTimer=setTimeout(()=>{$("#appScanStatus").textContent="The TV did not return its installed-app list. This Samsung firmware may ignore app discovery; you can still enter an app ID manually in the shortcut editor.";},12000);
+  const request=event=>ws.send(JSON.stringify({method:"ms.channel.emit",params:{event,to:"host",data:""}}));
+  request("ed.installedApp.get");
+  request("ed.edenApp.get");
+ }catch(e){clearTimeout(appScanTimer);$("#appScanStatus").textContent="Could not request the app list. Reconnect and try again."}
 }
 function showDiscoveredApps(){
  const root=$("#discoveredApps");root.replaceChildren();

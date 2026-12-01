@@ -198,53 +198,66 @@ render();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.j
 $("#findApps").addEventListener("click",findTVApps);
 
 
-// GitHub release checker. A new release is signalled in the header.
-// The service worker can install it once the matching files have been
-// published to this website's hosting.
+// Check GitHub releases and install the published app files into the PWA cache.
 const updateBtn=$("#updateBtn");
 const RELEASES_URL="https://api.github.com/repos/Double-IQ/RemoteIQ/releases/latest";
+const APP_FILES=["index.html","style.css","app.js","manifest.webmanifest"];
+const APP_CACHE="remoteiq-shell-v8";
 let latestRelease=null;
-let swRegistration=null;
 async function checkForUpdate(){
  if(!updateBtn)return;
  try{
   const response=await fetch(RELEASES_URL,{headers:{"Accept":"application/vnd.github+json"},cache:"no-store"});
-  if(!response.ok)throw new Error("Release check unavailable");
+  if(!response.ok)throw new Error("Could not check GitHub releases");
   const release=await response.json();
   if(!release||release.draft||release.prerelease||!release.tag_name)throw new Error("No published release");
   latestRelease=release;
-  const seen=localStorage.getItem("remoteiq-last-installed-release");
-  if(seen!==release.tag_name){
-   updateBtn.classList.add("available");
-   updateBtn.textContent="↻ Update available";
-   updateBtn.setAttribute("aria-label","Update available: "+release.tag_name);
-  }else{
-   updateBtn.classList.remove("available");
-   updateBtn.textContent="✓ Up to date";
-   updateBtn.setAttribute("aria-label","App is up to date");
-  }
- }catch(e){
+  const installed=localStorage.getItem("remoteiq-installed-version")||"";
+  const available=installed!==release.tag_name;
+  updateBtn.classList.toggle("available",available);
+  updateBtn.textContent=available?"↻ Update available":"✓ Up to date";
+  updateBtn.setAttribute("aria-label",available?"Download and install "+release.tag_name:"App is up to date");
+ }catch(error){
   updateBtn.classList.remove("available");
   updateBtn.textContent="↻ Update";
   updateBtn.setAttribute("aria-label","Check for updates");
  }
 }
-updateBtn?.addEventListener("click",async()=>{
- if(!latestRelease){await checkForUpdate();if(!latestRelease)return;}
+async function installLatestRelease(){
+ if(!latestRelease)await checkForUpdate();
+ if(!latestRelease){setStatus("Could not check GitHub for a new version");return}
+ updateBtn.disabled=true;
+ updateBtn.classList.remove("available");
+ updateBtn.textContent="Downloading…";
  try{
-  if(!("serviceWorker"in navigator)){window.open(latestRelease.html_url,"_blank","noopener");return;}
-  swRegistration=swRegistration||await navigator.serviceWorker.getRegistration("./");
-  if(swRegistration){
-   await swRegistration.update();
-   if(swRegistration.waiting){
-    swRegistration.waiting.postMessage({type:"SKIP_WAITING"});
-    navigator.serviceWorker.addEventListener("controllerchange",()=>window.location.reload(),{once:true});
-    return;
-   }
+  if(!("caches"in window))throw new Error("This browser does not support offline app updates");
+  const cache=await caches.open(APP_CACHE);
+  const base="https://raw.githubusercontent.com/Double-IQ/RemoteIQ/"+encodeURIComponent(latestRelease.tag_name)+"/";
+  for(let i=0;i<APP_FILES.length;i++){
+   const file=APP_FILES[i];
+   updateBtn.textContent="Downloading "+(i+1)+"/"+APP_FILES.length;
+   const response=await fetch(base+file,{cache:"no-store"});
+   if(!response.ok)throw new Error("Could not download "+file);
+   const body=await response.blob();
+   if(!body.size)throw new Error("Downloaded file is empty: "+file);
+   const localUrl=new URL(file,location.href).href;
+   await cache.put(new Request(localUrl),new Response(body,{status:200,headers:{
+    "Content-Type":file.endsWith(".html")?"text/html":file.endsWith(".css")?"text/css":file.endsWith(".js")?"text/javascript":"application/manifest+json",
+    "Cache-Control":"no-cache"
+   }}));
   }
-  // GitHub releases do not themselves publish files to cPanel. Open the
-  // release page so the hosting files can be deployed; then the PWA can refresh.
-  window.open(latestRelease.html_url,"_blank","noopener");
- }catch(e){window.open(latestRelease.html_url,"_blank","noopener");}
-});
+  localStorage.setItem("remoteiq-installed-version",latestRelease.tag_name);
+  updateBtn.textContent="Installing…";
+  setStatus("Update downloaded. Restarting Remote-IQ…",true);
+  setTimeout(()=>location.reload(),350);
+ }catch(error){
+  console.error(error);
+  setStatus("Update failed: "+(error.message||"download error"));
+  updateBtn.textContent="Retry update";
+  updateBtn.classList.add("available");
+ }finally{
+  updateBtn.disabled=false;
+ }
+}
+updateBtn?.addEventListener("click",installLatestRelease);
 checkForUpdate();

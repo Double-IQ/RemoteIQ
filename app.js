@@ -5,9 +5,14 @@ const $=s=>document.querySelector(s);let ws=null;const status=$(".status"),statu
  try{
   if(ws)ws.close();
   const encoded=btoa("RemoteIQ").replace(/=+$/,"");
+  // Samsung issues a per-device authorisation token after the first approved connection.
+  // Keep it per TV and present it on subsequent WebSocket handshakes.
+  const tokenKey="riq-token-"+ip;
+  const savedToken=localStorage.getItem(tokenKey)||localStorage.getItem("riq-token")||"";
   let opened=false,channelReady=false,failed=false;
-  setStatus("Checking secure connection…");
-  ws=new WebSocket(`wss://${ip}:8002/api/v2/channels/samsung.remote.control?name=${encoded}`);
+  setStatus(savedToken?"Reconnecting with saved TV authorisation…":"Checking secure connection…");
+  const tokenParam=savedToken?"&token="+encodeURIComponent(savedToken):"";
+  ws=new WebSocket(`wss://${ip}:8002/api/v2/channels/samsung.remote.control?name=${encoded}${tokenParam}`);
   const socket=ws;
   const handshakeTimer=setTimeout(()=>{
    if(socket!==ws||channelReady||failed)return;
@@ -31,7 +36,9 @@ const $=s=>document.querySelector(s);let ws=null;const status=$(".status"),statu
     }
     if(m.event==="ms.channel.unauthorized"){
      clearTimeout(handshakeTimer);
-     setStatus("TV requires authorisation. Check the TV screen and allow Remote-IQ.");
+     localStorage.removeItem(tokenKey);
+     localStorage.removeItem("riq-token");
+     setStatus("TV requires authorisation. Approve Remote-IQ once; the TV token will be saved for the next connection.");
     }
     if(m.event==="ed.installedApp.get"){
      clearTimeout(appScanTimer);
@@ -40,7 +47,7 @@ const $=s=>document.querySelector(s);let ws=null;const status=$(".status"),statu
      showDiscoveredApps();
      $("#appScanStatus").textContent=discoveredApps.length?"Found "+discoveredApps.length+" installed apps. Tap one to assign it.":"The TV replied, but no app list was found in its response.";
     }
-    if(m.data?.token)localStorage.setItem("riq-token",m.data.token);
+    if(m.data?.token){localStorage.setItem(tokenKey,m.data.token);localStorage.setItem("riq-token",m.data.token);}
    }catch{}
   };
   ws.onerror=()=>{

@@ -54,12 +54,32 @@ const $=s=>document.querySelector(s);let ws=null;const status=$(".status"),statu
  }
 }
 function key(k){if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}ws.send(JSON.stringify({method:"ms.remote.control",params:{Cmd:"Click",DataOfCmd:k,Option:"false",TypeOfRemote:"SendRemoteKey"}}))}document.querySelectorAll("[data-key]").forEach(b=>b.addEventListener("click",()=>key(b.dataset.key)));function render(){const root=$("#apps");root.replaceChildren();shortcuts.forEach((a,i)=>{const b=document.createElement("button");b.className="appbtn";b.innerHTML=`<span class="emoji">${safe(a.icon||"📱")}</span><span>${safe(a.name||"App")}</span>`;b.onclick=()=>launch(i);root.append(b)})}function launch(i){const app=shortcuts[i];if(!app.id){setStatus("Configure this shortcut in settings");return}if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.apps.launch",to:"host",data:{appId:app.id,action_type:"NATIVE_LAUNCH"}}}))}function edit(){const root=$("#editor");root.innerHTML="";shortcuts.forEach((a,i)=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<input data-n="${i}" aria-label="Name" value="${safe(a.name)}"><input data-a="${i}" aria-label="App ID" placeholder="TV app ID" value="${safe(a.id)}"><input data-i="${i}" aria-label="Icon" value="${safe(a.icon)}">`;root.append(r)})}$("#settings").onclick=()=>{$("#dlg").showModal();edit()};$("#edit").onclick=()=>{$("#dlg").showModal();edit()};$("#close").onclick=()=>$("#dlg").close();$("#connect").onclick=()=>{connect();$("#dlg").close()};$("#disconnect").onclick=()=>{if(ws)ws.close();ws=null;setStatus("Disconnected")};$("#save").onclick=()=>{shortcuts.forEach((a,i)=>{a.name=$(`[data-n="${i}"]`).value.trim()||"App";a.id=$(`[data-a="${i}"]`).value.trim();a.icon=$(`[data-i="${i}"]`).value.trim()||"📱"});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));render();$("#dlg").close()};
+// Send recognised or typed text to the Samsung TV's focused input field.
+function sendTextToTV(text){
+ if(!ws||ws.readyState!==1)return false;
+ const bytes=new TextEncoder().encode(text);
+ let binary="";
+ for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+ ws.send(JSON.stringify({method:"ms.remote.control",params:{Cmd:btoa(binary),DataOfCmd:"base64",TypeOfRemote:"SendInputString"}}));
+ ws.send(JSON.stringify({method:"ms.remote.control",params:{TypeOfRemote:"SendInputEnd"}}));
+ return true;
+}
 // Voice control uses the browser's built-in speech recognition.
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-const voiceBtn=$("#voiceBtn"),voiceText=$("#voiceText");
-let recognizer=null,listening=false;
+const voiceBtn=$("#voiceBtn"),voiceText=$("#voiceText"),voiceModeBtn=$("#voiceMode");
+let recognizer=null,listening=false,voiceMode="commands";
+voiceModeBtn.addEventListener("click",()=>{
+ voiceMode=voiceMode==="commands"?"dictation":"commands";
+ voiceModeBtn.textContent=voiceMode==="commands"?"COMMANDS":"DICTATION";
+ voiceFeedback(voiceMode==="commands"?"Command mode: speak remote commands.":"Dictation mode: select a text field on the TV, then speak to type.");
+});
 function voiceFeedback(message){voiceText.textContent=message}
 function runVoiceCommand(raw){
+ if(voiceMode==="dictation"){
+  if(sendTextToTV(raw))voiceFeedback("Typed on TV: "+raw);
+  else voiceFeedback("TV is not connected. Reconnect before dictating.");
+  return;
+ }
  const spoken=raw.toLowerCase().trim().replace(/[.!?,]/g,"").replace(/\s+/g," ");
  voiceFeedback('Heard: "'+raw+'"');
  const send=k=>key(k);
@@ -109,12 +129,8 @@ $("#keyboardSend").addEventListener("click",()=>{
  if(!text){keyboardStatus.textContent="Type something first.";tvText.focus();return}
  if(!ws||ws.readyState!==1){keyboardStatus.textContent="TV is not connected. Reconnect first.";return}
  try{
-  const bytes=new TextEncoder().encode(text);
-  let binary="";
-  for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
-  ws.send(JSON.stringify({method:"ms.remote.control",params:{Cmd:btoa(binary),DataOfCmd:"base64",TypeOfRemote:"SendInputString"}}));
-  ws.send(JSON.stringify({method:"ms.remote.control",params:{TypeOfRemote:"SendInputEnd"}}));
-  keyboardStatus.textContent="Text sent to TV.";
+  if(sendTextToTV(text))keyboardStatus.textContent="Text sent to TV.";
+  else keyboardStatus.textContent="TV is not connected. Reconnect first.";
  }catch(e){keyboardStatus.textContent="Could not send text. Check the TV connection."}
 });
 

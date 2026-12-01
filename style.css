@@ -14,3 +14,7 @@
 
 .voice-actions{display:flex;align-items:center;gap:12px;flex:0 0 auto}
 .voice-mode{min-height:36px;padding:0 11px;border-radius:18px;background:#20364d;border-color:#42627f;color:#a9d8ff;font-size:10px;letter-spacing:1px}
+
+#shortcutTarget{width:100%;padding:11px;border-radius:10px;background:#0b121c;color:#f4f7fb;border:1px solid #34465d;margin:4px 0 10px}
+#discoveredApps{display:grid;gap:7px;margin:8px 0}
+.discovered-app{width:100%;text-align:left;padding:11px;border-radius:10px;background:#1a2b3e;border:1px solid #38516d;color:#dcecff;font-size:12px;overflow-wrap:anywhere}

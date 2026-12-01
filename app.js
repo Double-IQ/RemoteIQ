@@ -177,3 +177,4 @@ $("#keyboardSend").addEventListener("click",()=>{
 });
 
 render();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+$("#findApps").addEventListener("click",findTVApps);

@@ -76,21 +76,26 @@ function key(k){if(!ws||ws.readyState!==1){setStatus("Connect to TV first");retu
  if(!app.id){setStatus("Find TV Apps in settings, then assign this shortcut");return}
  if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}
  try{
-  ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.apps.launch",to:"host",data:{appId:app.id,action_type:"NATIVE_LAUNCH"}}}));
+  ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.apps.launch",to:"host",data:{appId:app.id,action_type:"DEEP_LINK"}}}));
   setStatus("Launch request sent: "+app.name,true);
  }catch(e){setStatus("Could not send app launch request");}
 }
 function findTVApps(){
  if(!ws||ws.readyState!==1){$("#appScanStatus").textContent="Connect to the TV first.";return}
- discoveredApps=[];$("#discoveredApps").replaceChildren();
- $("#appScanStatus").textContent="Asking the TV for its installed apps…";
- try{
-  clearTimeout(appScanTimer);
-  appScanTimer=setTimeout(()=>{$("#appScanStatus").textContent="The TV did not return its installed-app list. This Samsung firmware may ignore app discovery; you can still enter an app ID manually in the shortcut editor.";},12000);
-  const request=event=>ws.send(JSON.stringify({method:"ms.channel.emit",params:{event,to:"host",data:""}}));
-  request("ed.installedApp.get");
-  request("ed.edenApp.get");
- }catch(e){clearTimeout(appScanTimer);$("#appScanStatus").textContent="Could not request the app list. Reconnect and try again."}
+ clearTimeout(appScanTimer);
+ const catalog=[
+  {name:"Netflix",appId:"3201907018807"},
+  {name:"YouTube",appId:"111299001912"},
+  {name:"Prime Video",appId:"3201910019365"},
+  {name:"Disney+",appId:"3201901017640"},
+  {name:"Apple TV",appId:"3201807016597"},
+  {name:"Spotify",appId:"3201606009684"},
+  {name:"Plex",appId:"3201512006963"},
+  {name:"Internet",appId:"3201907018784"}
+ ];
+ discoveredApps=catalog;
+ showDiscoveredApps();
+ $("#appScanStatus").textContent="Choose an app to assign. These are common Samsung app IDs; availability and IDs can vary by TV region and firmware.";
 }
 function showDiscoveredApps(){
  const root=$("#discoveredApps");root.replaceChildren();

@@ -196,3 +196,55 @@ $("#keyboardSend").addEventListener("click",()=>{
 
 render();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
 $("#findApps").addEventListener("click",findTVApps);
+
+
+// GitHub release checker. A new release is signalled in the header.
+// The service worker can install it once the matching files have been
+// published to this website's hosting.
+const updateBtn=$("#updateBtn");
+const RELEASES_URL="https://api.github.com/repos/Double-IQ/RemoteIQ/releases/latest";
+let latestRelease=null;
+let swRegistration=null;
+async function checkForUpdate(){
+ if(!updateBtn)return;
+ try{
+  const response=await fetch(RELEASES_URL,{headers:{"Accept":"application/vnd.github+json"},cache:"no-store"});
+  if(!response.ok)throw new Error("Release check unavailable");
+  const release=await response.json();
+  if(!release||release.draft||release.prerelease||!release.tag_name)throw new Error("No published release");
+  latestRelease=release;
+  const seen=localStorage.getItem("remoteiq-last-installed-release");
+  if(seen!==release.tag_name){
+   updateBtn.classList.add("available");
+   updateBtn.textContent="↻ Update available";
+   updateBtn.setAttribute("aria-label","Update available: "+release.tag_name);
+  }else{
+   updateBtn.classList.remove("available");
+   updateBtn.textContent="✓ Up to date";
+   updateBtn.setAttribute("aria-label","App is up to date");
+  }
+ }catch(e){
+  updateBtn.classList.remove("available");
+  updateBtn.textContent="↻ Update";
+  updateBtn.setAttribute("aria-label","Check for updates");
+ }
+}
+updateBtn?.addEventListener("click",async()=>{
+ if(!latestRelease){await checkForUpdate();if(!latestRelease)return;}
+ try{
+  if(!("serviceWorker"in navigator)){window.open(latestRelease.html_url,"_blank","noopener");return;}
+  swRegistration=swRegistration||await navigator.serviceWorker.getRegistration("./");
+  if(swRegistration){
+   await swRegistration.update();
+   if(swRegistration.waiting){
+    swRegistration.waiting.postMessage({type:"SKIP_WAITING"});
+    navigator.serviceWorker.addEventListener("controllerchange",()=>window.location.reload(),{once:true});
+    return;
+   }
+  }
+  // GitHub releases do not themselves publish files to cPanel. Open the
+  // release page so the hosting files can be deployed; then the PWA can refresh.
+  window.open(latestRelease.html_url,"_blank","noopener");
+ }catch(e){window.open(latestRelease.html_url,"_blank","noopener");}
+});
+checkForUpdate();

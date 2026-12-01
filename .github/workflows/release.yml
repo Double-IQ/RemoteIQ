@@ -1,4 +1,4 @@
-name: Create release for every main commit
+name: Build and release Remote-IQ on every commit
 
 on:
   push:
@@ -12,10 +12,18 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - name: Create GitHub release
+      - name: Check out committed version
+        uses: actions/checkout@v4
+
+      - name: Create release and attach installable PWA files
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
           name: Remote-IQ v${{ github.run_number }}
-          target_commitish: main
+          target_commitish: ${{ github.sha }}
           generate_release_notes: true
+          files: |
+            index.html
+            style.css
+            app.js
+            manifest.webmanifest

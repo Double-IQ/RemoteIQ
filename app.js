@@ -198,72 +198,64 @@ render();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.j
 $("#findApps").addEventListener("click",findTVApps);
 
 
-// Check GitHub releases and install the published app files into the PWA cache.
+// Server-side updater mirrors the proven FilePortal-IQ release installer.
+// PHP downloads and verifies the official GitHub package, then replaces the
+// hosted application files. The PWA never tries to write to cPanel itself.
 const updateBtn=$("#updateBtn");
-const RELEASES_URL="https://api.github.com/repos/Double-IQ/RemoteIQ/releases/latest";
-const APP_FILES=["index.html","style.css","app.js","manifest.webmanifest"];
-const APP_CACHE="remoteiq-shell-v8";
-let latestRelease=null;
+let updateCsrf="";
+let latestUpdate=null;
 async function checkForUpdate(){
  if(!updateBtn)return;
  try{
-  const response=await fetch(RELEASES_URL,{headers:{"Accept":"application/vnd.github+json"},cache:"no-store"});
-  if(!response.ok)throw new Error("Could not check GitHub releases");
-  const release=await response.json();
-  if(!release||release.draft||release.prerelease||!release.tag_name)throw new Error("No published release");
-  latestRelease=release;
-  const installed=localStorage.getItem("remoteiq-installed-version")||"";
-  const available=installed!==release.tag_name;
+  updateBtn.disabled=false;
+  const response=await fetch("./update.php?action=check",{credentials:"same-origin",cache:"no-store"});
+  const result=await response.json();
+  if(!response.ok||!result.ok)throw new Error(result.message||"Update check failed.");
+  updateCsrf=result.csrf||"";
+  latestUpdate=result;
+  const available=!!result.available;
   updateBtn.classList.toggle("available",available);
   updateBtn.textContent=available?"↻ Update available":"✓ Up to date";
-  updateBtn.setAttribute("aria-label",available?"Download and install "+release.tag_name:"App is up to date");
+  updateBtn.setAttribute("aria-label",available?"Download and install "+result.latest:"Remote-IQ is up to date");
  }catch(error){
   updateBtn.classList.remove("available");
   updateBtn.textContent="↻ Update";
   updateBtn.setAttribute("aria-label","Check for updates");
+  console.warn("Remote-IQ update check:",error);
  }
 }
-async function installLatestRelease(){
- if(!latestRelease)await checkForUpdate();
- if(!latestRelease){setStatus("Could not check GitHub for a new version");return}
+async function installLatestUpdate(){
+ if(!latestUpdate)await checkForUpdate();
+ if(!latestUpdate){setStatus("Could not check for updates. Try again later.");return}
+ if(!latestUpdate.available){setStatus("Remote-IQ is already up to date.",true);return}
+ const notes=(latestUpdate.notes||"No release notes were provided.").slice(0,2200);
+ if(!window.confirm("Remote-IQ "+latestUpdate.latest+" is available.\n\n"+notes+"\n\nDownload and install this update now?"))return;
  updateBtn.disabled=true;
  updateBtn.classList.remove("available");
- updateBtn.textContent="Downloading…";
+ updateBtn.textContent="Installing…";
+ setStatus("Downloading and verifying the new version…");
  try{
-  if(!("caches"in window))throw new Error("This browser does not support offline app updates");
-  const cacheNames=(await caches.keys()).filter(name=>name.startsWith("remoteiq-shell-"));
-  if(!cacheNames.includes(APP_CACHE))cacheNames.push(APP_CACHE);
-  const targetCaches=await Promise.all(cacheNames.map(name=>caches.open(name)));
-  const base="https://raw.githubusercontent.com/Double-IQ/RemoteIQ/"+encodeURIComponent(latestRelease.tag_name)+"/";
-  for(let i=0;i<APP_FILES.length;i++){
-   const file=APP_FILES[i];
-   updateBtn.textContent="Downloading "+(i+1)+"/"+APP_FILES.length;
-   const response=await fetch(base+file,{cache:"no-store"});
-   if(!response.ok)throw new Error("Could not download "+file);
-   const body=await response.blob();
-   if(!body.size)throw new Error("Downloaded file is empty: "+file);
-   const localUrl=new URL(file,location.href).href;
-   const localRequest=new Request(localUrl);
-   const localResponse=new Response(body,{status:200,headers:{
-    "Content-Type":file.endsWith(".html")?"text/html":file.endsWith(".css")?"text/css":file.endsWith(".js")?"text/javascript":"application/manifest+json",
-    "Cache-Control":"no-cache"
-   }});
-   // Populate every existing shell cache so even an older active service
-   // worker returns the downloaded release rather than a stale cached file.
-   await Promise.all(targetCaches.map(targetCache=>targetCache.put(localRequest,localResponse.clone())));
-  }
-  localStorage.setItem("remoteiq-installed-version",latestRelease.tag_name);
-  updateBtn.textContent="Installing…";
-  setStatus("Update downloaded. Restarting Remote-IQ…",true);
-  setTimeout(()=>location.reload(),350);
+  const body=new URLSearchParams({action:"install",csrf:updateCsrf});
+  const response=await fetch("./update.php",{method:"POST",body,credentials:"same-origin",cache:"no-store"});
+  const result=await response.json();
+  if(!response.ok||!result.ok)throw new Error(result.message||"Update installation failed.");
+  updateBtn.textContent="✓ Updated";
+  setStatus("Remote-IQ "+result.version+" installed. Reloading…",true);
+  // The server has replaced the app files. Ask the browser to check the
+  // release-specific service worker, then reload into the new shell.
+  try{
+   const registration=await navigator.serviceWorker?.getRegistration("./");
+   if(registration)await registration.update();
+  }catch{}
+  window.setTimeout(()=>window.location.reload(),900);
  }catch(error){
-  console.error(error);
-  setStatus("Update failed: "+(error.message||"download error"));
-  updateBtn.textContent="Retry update";
+  setStatus("Update failed: "+(error.message||"Please try again."));
+  updateBtn.textContent="↻ Retry update";
   updateBtn.classList.add("available");
+  console.error("Remote-IQ installation:",error);
  }finally{
   updateBtn.disabled=false;
  }
 }
-updateBtn?.addEventListener("click",installLatestRelease);
+updateBtn?.addEventListener("click",installLatestUpdate);
 checkForUpdate();

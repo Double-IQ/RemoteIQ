@@ -11,3 +11,6 @@
 .keyboard-launch button{width:100%;background:#174b78;border-color:#347eb5;color:#d9efff}
 .keyboard-dialog textarea{display:block;width:100%;min-height:100px;resize:vertical;padding:13px;border-radius:12px;background:#0b121c;color:#fff;border:1px solid #35465b;font:16px system-ui,-apple-system,sans-serif}
 .keyboard-dialog .primary{margin-top:12px}
+
+.voice-actions{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+.voice-mode{min-height:36px;padding:0 11px;border-radius:18px;background:#20364d;border-color:#42627f;color:#a9d8ff;font-size:10px;letter-spacing:1px}

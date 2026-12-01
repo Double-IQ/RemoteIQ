@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s);let ws=null;const status=$(".status"),statusText=$("#status"),led=$("#led");let ip=localStorage.getItem("riq-ip")||"";$("#tvip").value=ip;const defaults=[{name:"Netflix",icon:"🎬",id:"Netflix"},{name:"YouTube",icon:"▶️",id:"YouTube"},{name:"Prime Video",icon:"📺",id:"Amazon"},{name:"Shortcut 4",icon:"＋",id:""}];let shortcuts=JSON.parse(localStorage.getItem("riq-apps")||"null")||defaults;function setStatus(t,on=false){statusText.textContent=t;status.classList.toggle("online",on)}function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function connect(){
+const $=s=>document.querySelector(s);let ws=null;const status=$(".status"),statusText=$("#status"),led=$("#led");let ip=localStorage.getItem("riq-ip")||"";$("#tvip").value=ip;const defaults=[{name:"Netflix",icon:"🎬",id:"Netflix"},{name:"YouTube",icon:"▶️",id:"YouTube"},{name:"Prime Video",icon:"📺",id:"Amazon"},{name:"Shortcut 4",icon:"＋",id:""}];let shortcuts=JSON.parse(localStorage.getItem("riq-apps")||"null")||defaults;shortcuts.forEach(a=>{if(["Netflix","YouTube","Amazon"].includes(a.id))a.id="";});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));let discoveredApps=[];let appScanTimer=null;function setStatus(t,on=false){statusText.textContent=t;status.classList.toggle("online",on)}function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function connect(){
  ip=$("#tvip").value.trim();
  if(!ip){setStatus("Enter TV IP address");return}
  localStorage.setItem("riq-ip",ip);
@@ -33,6 +33,13 @@ const $=s=>document.querySelector(s);let ws=null;const status=$(".status"),statu
      clearTimeout(handshakeTimer);
      setStatus("TV requires authorisation. Check the TV screen and allow Remote-IQ.");
     }
+    if(m.event==="ed.installedApp.get"){
+     clearTimeout(appScanTimer);
+     const payload=m.data?.data??m.data;
+     discoveredApps=Array.isArray(payload)?payload:(Array.isArray(payload?.apps)?payload.apps:[]);
+     showDiscoveredApps();
+     $("#appScanStatus").textContent=discoveredApps.length?"Found "+discoveredApps.length+" installed apps. Tap one to assign it.":"The TV replied, but no app list was found in its response.";
+    }
     if(m.data?.token)localStorage.setItem("riq-token",m.data.token);
    }catch{}
   };
@@ -53,7 +60,42 @@ const $=s=>document.querySelector(s);let ws=null;const status=$(".status"),statu
   setStatus("Connection could not start. Check the TV IP address and try again.");
  }
 }
-function key(k){if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}ws.send(JSON.stringify({method:"ms.remote.control",params:{Cmd:"Click",DataOfCmd:k,Option:"false",TypeOfRemote:"SendRemoteKey"}}))}document.querySelectorAll("[data-key]").forEach(b=>b.addEventListener("click",()=>key(b.dataset.key)));function render(){const root=$("#apps");root.replaceChildren();shortcuts.forEach((a,i)=>{const b=document.createElement("button");b.className="appbtn";b.innerHTML=`<span class="emoji">${safe(a.icon||"📱")}</span><span>${safe(a.name||"App")}</span>`;b.onclick=()=>launch(i);root.append(b)})}function launch(i){const app=shortcuts[i];if(!app.id){setStatus("Configure this shortcut in settings");return}if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.apps.launch",to:"host",data:{appId:app.id,action_type:"NATIVE_LAUNCH"}}}))}function edit(){const root=$("#editor");root.innerHTML="";shortcuts.forEach((a,i)=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<input data-n="${i}" aria-label="Name" value="${safe(a.name)}"><input data-a="${i}" aria-label="App ID" placeholder="TV app ID" value="${safe(a.id)}"><input data-i="${i}" aria-label="Icon" value="${safe(a.icon)}">`;root.append(r)})}$("#settings").onclick=()=>{$("#dlg").showModal();edit()};$("#edit").onclick=()=>{$("#dlg").showModal();edit()};$("#close").onclick=()=>$("#dlg").close();$("#connect").onclick=()=>{connect();$("#dlg").close()};$("#disconnect").onclick=()=>{if(ws)ws.close();ws=null;setStatus("Disconnected")};$("#save").onclick=()=>{shortcuts.forEach((a,i)=>{a.name=$(`[data-n="${i}"]`).value.trim()||"App";a.id=$(`[data-a="${i}"]`).value.trim();a.icon=$(`[data-i="${i}"]`).value.trim()||"📱"});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));render();$("#dlg").close()};
+function key(k){if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}ws.send(JSON.stringify({method:"ms.remote.control",params:{Cmd:"Click",DataOfCmd:k,Option:"false",TypeOfRemote:"SendRemoteKey"}}))}document.querySelectorAll("[data-key]").forEach(b=>b.addEventListener("click",()=>key(b.dataset.key)));function render(){const root=$("#apps");root.replaceChildren();shortcuts.forEach((a,i)=>{const b=document.createElement("button");b.className="appbtn";b.innerHTML=`<span class="emoji">${safe(a.icon||"📱")}</span><span>${safe(a.name||"App")}</span>`;b.onclick=()=>launch(i);root.append(b)})}function launch(i){
+ const app=shortcuts[i];
+ if(!app.id){setStatus("Find TV Apps in settings, then assign this shortcut");return}
+ if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}
+ try{
+  ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.apps.launch",to:"host",data:{appId:app.id,action_type:"NATIVE_LAUNCH"}}}));
+  setStatus("Launch request sent: "+app.name,true);
+ }catch(e){setStatus("Could not send app launch request");}
+}
+function findTVApps(){
+ if(!ws||ws.readyState!==1){$("#appScanStatus").textContent="Connect to the TV first.";return}
+ discoveredApps=[];$("#discoveredApps").replaceChildren();
+ $("#appScanStatus").textContent="Asking the TV for its installed apps…";
+ try{
+  ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.installedApp.get",to:"host"}}));
+  clearTimeout(appScanTimer);
+  appScanTimer=setTimeout(()=>{$("#appScanStatus").textContent="No app list received. This TV firmware may not support app discovery over the remote connection.";},7000);
+ }catch(e){$("#appScanStatus").textContent="Could not request the app list."}
+}
+function showDiscoveredApps(){
+ const root=$("#discoveredApps");root.replaceChildren();
+ discoveredApps.forEach(app=>{
+  const appId=app.appId||app.app_id||app.id;
+  const name=app.name||app.title||appId;
+  if(!appId)return;
+  const b=document.createElement("button");b.type="button";b.className="discovered-app";
+  b.textContent=name+" · "+appId;
+  b.onclick=()=>{
+   const target=Number($("#shortcutTarget").value);
+   shortcuts[target].name=name;shortcuts[target].id=appId;
+   localStorage.setItem("riq-apps",JSON.stringify(shortcuts));render();edit();
+   $("#appScanStatus").textContent=name+" assigned to shortcut "+(target+1)+".";
+  };
+  root.append(b);
+ });
+}function edit(){const root=$("#editor");root.innerHTML="";shortcuts.forEach((a,i)=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<input data-n="${i}" aria-label="Name" value="${safe(a.name)}"><input data-a="${i}" aria-label="App ID" placeholder="TV app ID" value="${safe(a.id)}"><input data-i="${i}" aria-label="Icon" value="${safe(a.icon)}">`;root.append(r)})}$("#settings").onclick=()=>{$("#dlg").showModal();edit()};$("#edit").onclick=()=>{$("#dlg").showModal();edit()};$("#close").onclick=()=>$("#dlg").close();$("#connect").onclick=()=>{connect();$("#dlg").close()};$("#disconnect").onclick=()=>{if(ws)ws.close();ws=null;setStatus("Disconnected")};$("#save").onclick=()=>{shortcuts.forEach((a,i)=>{a.name=$(`[data-n="${i}"]`).value.trim()||"App";a.id=$(`[data-a="${i}"]`).value.trim();a.icon=$(`[data-i="${i}"]`).value.trim()||"📱"});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));render();$("#dlg").close()};
 // Send recognised or typed text to the Samsung TV's focused input field.
 function sendTextToTV(text){
  if(!ws||ws.readyState!==1)return false;

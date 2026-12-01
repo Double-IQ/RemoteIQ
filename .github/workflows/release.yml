@@ -1,0 +1,21 @@
+name: Create release for every main commit
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Remote-IQ v${{ github.run_number }}
+          target_commitish: main
+          generate_release_notes: true

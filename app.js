@@ -94,4 +94,28 @@ function toggleVoice(){
 }
 voiceBtn.addEventListener("click",toggleVoice);
 
+
+// On-screen keyboard: Samsung accepts UTF-8 text encoded as base64.
+const keyboardDlg=$("#keyboardDlg"),tvText=$("#tvText"),keyboardStatus=$("#keyboardStatus");
+$("#keyboardOpen").addEventListener("click",()=>{
+ if(!ws||ws.readyState!==1){setStatus("Connect to TV before using the keyboard");return}
+ keyboardDlg.showModal();
+ keyboardStatus.textContent="Select a text field on the TV, then type here.";
+ tvText.focus();
+});
+$("#keyboardClose").addEventListener("click",()=>keyboardDlg.close());
+$("#keyboardSend").addEventListener("click",()=>{
+ const text=tvText.value;
+ if(!text){keyboardStatus.textContent="Type something first.";tvText.focus();return}
+ if(!ws||ws.readyState!==1){keyboardStatus.textContent="TV is not connected. Reconnect first.";return}
+ try{
+  const bytes=new TextEncoder().encode(text);
+  let binary="";
+  for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+  ws.send(JSON.stringify({method:"ms.remote.control",params:{Cmd:btoa(binary),DataOfCmd:"base64",TypeOfRemote:"SendInputString"}}));
+  ws.send(JSON.stringify({method:"ms.remote.control",params:{TypeOfRemote:"SendInputEnd"}}));
+  keyboardStatus.textContent="Text sent to TV.";
+ }catch(e){keyboardStatus.textContent="Could not send text. Check the TV connection."}
+});
+
 render();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});

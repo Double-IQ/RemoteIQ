@@ -231,7 +231,9 @@ async function installLatestRelease(){
  updateBtn.textContent="Downloading…";
  try{
   if(!("caches"in window))throw new Error("This browser does not support offline app updates");
-  const cache=await caches.open(APP_CACHE);
+  const cacheNames=(await caches.keys()).filter(name=>name.startsWith("remoteiq-shell-"));
+  if(!cacheNames.includes(APP_CACHE))cacheNames.push(APP_CACHE);
+  const targetCaches=await Promise.all(cacheNames.map(name=>caches.open(name)));
   const base="https://raw.githubusercontent.com/Double-IQ/RemoteIQ/"+encodeURIComponent(latestRelease.tag_name)+"/";
   for(let i=0;i<APP_FILES.length;i++){
    const file=APP_FILES[i];
@@ -241,10 +243,14 @@ async function installLatestRelease(){
    const body=await response.blob();
    if(!body.size)throw new Error("Downloaded file is empty: "+file);
    const localUrl=new URL(file,location.href).href;
-   await cache.put(new Request(localUrl),new Response(body,{status:200,headers:{
+   const localRequest=new Request(localUrl);
+   const localResponse=new Response(body,{status:200,headers:{
     "Content-Type":file.endsWith(".html")?"text/html":file.endsWith(".css")?"text/css":file.endsWith(".js")?"text/javascript":"application/manifest+json",
     "Cache-Control":"no-cache"
-   }}));
+   }});
+   // Populate every existing shell cache so even an older active service
+   // worker returns the downloaded release rather than a stale cached file.
+   await Promise.all(targetCaches.map(targetCache=>targetCache.put(localRequest,localResponse.clone())));
   }
   localStorage.setItem("remoteiq-installed-version",latestRelease.tag_name);
   updateBtn.textContent="Installing…";

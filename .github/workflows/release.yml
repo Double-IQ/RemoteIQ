@@ -1,29 +1,63 @@
-name: Build and release Remote-IQ on every commit
+name: Validate and publish Remote-IQ release
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: remoteiq-release-main
+  cancel-in-progress: false
+
 jobs:
-  release:
+  validate-and-release:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out committed version
-        uses: actions/checkout@v4
-
-      - name: Create release and attach installable PWA files
+      - uses: actions/checkout@v4
+      - name: Validate application package
+        run: |
+          set -euo pipefail
+          test -s index.html
+          test -s style.css
+          test -s app.js
+          test -s manifest.webmanifest
+          test -s sw.js
+          php -l update.php
+          node --check app.js
+      - name: Build versioned update package
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="1.0.$GITHUB_RUN_NUMBER"
+          TAG="v$VERSION"
+          mkdir -p dist/package
+          cp index.html style.css app.js manifest.webmanifest update.php dist/package/
+          sed "s/remoteiq-shell-v8/remoteiq-shell-v$GITHUB_RUN_NUMBER/" sw.js > dist/package/sw.js
+          printf '%s\n' "$VERSION" > dist/package/VERSION
+          cat > dist/package/manifest.json <<EOF
+          {
+            "name": "Remote-IQ",
+            "version": "$TAG",
+            "commit": "$GITHUB_SHA",
+            "run_id": "$GITHUB_RUN_ID"
+          }
+          EOF
+          (cd dist/package && zip -q -9 -r ../Remote-IQ.zip .)
+          cd dist
+          sha256sum Remote-IQ.zip > SHA256SUMS.txt
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ github.run_number }}
-          name: Remote-IQ v${{ github.run_number }}
+          tag_name: ${{ steps.package.outputs.tag }}
+          name: Remote-IQ ${{ steps.package.outputs.tag }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
+          fail_on_unmatched_files: true
           files: |
-            index.html
-            style.css
-            app.js
-            manifest.webmanifest
+            dist/Remote-IQ.zip
+            dist/SHA256SUMS.txt

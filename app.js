@@ -11,7 +11,7 @@ function runVoiceCommand(raw){
  const simple={
   "volume up":"KEY_VOLUP","turn volume up":"KEY_VOLUP","louder":"KEY_VOLUP",
   "volume down":"KEY_VOLDOWN","turn volume down":"KEY_VOLDOWN","quieter":"KEY_VOLDOWN",
-  "mute":"KEY_MUTE","mute the tv":"KEY_MUTE","unmute":"KEY_MUTE",
+  "mute":"KEY_MUTE","mute the tv":"KEY_MUTE",
   "power off":"KEY_POWER","turn off":"KEY_POWER","power on":"KEY_POWER","turn on":"KEY_POWER",
   "home":"KEY_HOME","go home":"KEY_HOME","back":"KEY_RETURN","go back":"KEY_RETURN",
   "menu":"KEY_MENU","source":"KEY_SOURCE","input":"KEY_SOURCE",
@@ -21,9 +21,7 @@ function runVoiceCommand(raw){
   "channel up":"KEY_CHUP","next channel":"KEY_CHUP","channel down":"KEY_CHDOWN","previous channel":"KEY_CHDOWN"
  };
  if(simple[spoken]){send(simple[spoken]);return}
- let m=spoken.match(/^(?:set )?volume(?: to)? (\d{1,2})$/);
- if(m){const target=Math.max(0,Math.min(100,Number(m[1])));for(let i=0;i<Math.min(50,target);i++)send("KEY_VOLUP");voiceFeedback("Volume adjustment sent (relative steps)");return}
- m=spoken.match(/^(?:go to )?channel (\d{1,3})$/);
+ let m=spoken.match(/^(?:go to )?channel (\d{1,3})$/);
  if(m){for(const digit of m[1])send("KEY_"+digit);send("KEY_ENTER");return}
  m=spoken.match(/^(?:open|launch|start) (.+)$/);
  if(m){const wanted=m[1];const index=shortcuts.findIndex(a=>a.name.toLowerCase()===wanted||a.name.toLowerCase().includes(wanted));if(index>=0){launch(index);return}}

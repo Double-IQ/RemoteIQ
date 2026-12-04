@@ -270,6 +270,22 @@ checkForUpdate();
 // Touchpad gestures: a tap selects; a directional swipe sends one D-pad key.
 // A two-finger vertical swipe sends repeated up/down keys for scrolling.
 const trackpad=$("#trackpad"),trackpadStatus=$("#trackpadStatus");
+
+const touchpadModeBtn=$("#touchpadMode"),dpadModeBtn=$("#dpadMode"),touchpadPanel=$("#touchpadPanel"),dpadPanel=$("#dpadPanel");
+function setNavigationMode(mode){
+ const useTouchpad=mode!=="dpad";
+ touchpadPanel.hidden=!useTouchpad;
+ dpadPanel.hidden=useTouchpad;
+ touchpadModeBtn.classList.toggle("active",useTouchpad);
+ dpadModeBtn.classList.toggle("active",!useTouchpad);
+ touchpadModeBtn.setAttribute("aria-pressed",String(useTouchpad));
+ dpadModeBtn.setAttribute("aria-pressed",String(!useTouchpad));
+ if(trackpadStatus)trackpadStatus.textContent=useTouchpad?"Touchpad ready":"Directional pad ready";
+}
+touchpadModeBtn.addEventListener("click",()=>setNavigationMode("touchpad"));
+dpadModeBtn.addEventListener("click",()=>setNavigationMode("dpad"));
+setNavigationMode("touchpad");
+
 if(trackpad){
  const activePointers=new Map();
  let gesture=null;

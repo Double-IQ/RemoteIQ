@@ -264,3 +264,64 @@ async function installLatestUpdate(){
 }
 updateBtn?.addEventListener("click",installLatestUpdate);
 checkForUpdate();
+
+
+// Touchpad gestures: a tap selects; a directional swipe sends one D-pad key.
+// A two-finger vertical swipe sends repeated up/down keys for scrolling.
+const trackpad=$("#trackpad"),trackpadStatus=$("#trackpadStatus");
+if(trackpad){
+ const activePointers=new Map();
+ let gesture=null;
+ const threshold=28;
+ const sendGesture=(keyName,count=1)=>{
+  for(let i=0;i<count;i++)key(keyName);
+  if(trackpadStatus)trackpadStatus.textContent=keyName.replace("KEY_","")+" sent";
+  trackpad.classList.remove("gesture-flash");
+  void trackpad.offsetWidth;
+  trackpad.classList.add("gesture-flash");
+ };
+ trackpad.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  trackpad.setPointerCapture?.(e.pointerId);
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY});
+  if(activePointers.size===1)gesture={startX:e.clientX,startY:e.clientY,moved:false};
+ });
+ trackpad.addEventListener("pointermove",e=>{
+  if(!activePointers.has(e.pointerId))return;
+  e.preventDefault();
+  const p=activePointers.get(e.pointerId);
+  p.lastX=e.clientX;p.lastY=e.clientY;
+  if(gesture&&Math.hypot(e.clientX-gesture.startX,e.clientY-gesture.startY)>threshold)gesture.moved=true;
+ });
+ const finishPointer=e=>{
+  if(!activePointers.has(e.pointerId))return;
+  e.preventDefault();
+  const p=activePointers.get(e.pointerId);
+  const count=activePointers.size;
+  activePointers.delete(e.pointerId);
+  if(count>=2){
+   const dy=e.clientY-p.y;
+   if(Math.abs(dy)>threshold)sendGesture(dy<0?"KEY_UP":"KEY_DOWN",2);
+   else if(trackpadStatus)trackpadStatus.textContent="Two-finger swipe up or down to scroll";
+   gesture=null;return;
+  }
+  if(!gesture)return;
+  const dx=e.clientX-gesture.startX,dy=e.clientY-gesture.startY;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<threshold){
+   key("KEY_ENTER");
+   if(trackpadStatus)trackpadStatus.textContent="Select sent";
+   trackpad.classList.add("gesture-flash");
+  }else{
+   const direction=Math.abs(dx)>Math.abs(dy)?(dx<0?"KEY_LEFT":"KEY_RIGHT"):(dy<0?"KEY_UP":"KEY_DOWN");
+   sendGesture(direction);
+  }
+  gesture=null;
+ };
+ trackpad.addEventListener("pointerup",finishPointer);
+ trackpad.addEventListener("pointercancel",e=>{activePointers.delete(e.pointerId);gesture=null});
+ trackpad.addEventListener("contextmenu",e=>e.preventDefault());
+ trackpad.addEventListener("keydown",e=>{
+  const map={ArrowUp:"KEY_UP",ArrowDown:"KEY_DOWN",ArrowLeft:"KEY_LEFT",ArrowRight:"KEY_RIGHT",Enter:"KEY_ENTER"," ":"KEY_ENTER"};
+  if(map[e.key]){e.preventDefault();key(map[e.key])}
+ });
+}

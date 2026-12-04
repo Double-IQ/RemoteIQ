@@ -37,3 +37,10 @@
 .trackpad-note{text-align:center;margin:7px 0 0;min-height:14px}
 .trackpad.gesture-flash{background:radial-gradient(ellipse at center,#2b5274 0%,#1a3048 70%,#142233 100%);border-color:#70baff}
 .trackpad:focus-visible{outline:2px solid #70baff;outline-offset:3px}
+
+
+/* Switch between gesture touchpad and the classic directional pad */
+.control-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 15px;padding:4px;border:1px solid #293d53;border-radius:14px;background:#0d1723}
+.mode-choice{min-height:38px;border:1px solid transparent;background:transparent;color:#8298b1;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.mode-choice.active{background:#1b3a56;border-color:#3b709d;color:#c6e6ff;box-shadow:inset 0 0 0 1px #284c6b}
+#touchpadPanel[hidden],#dpadPanel[hidden]{display:none!important}

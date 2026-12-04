@@ -23,3 +23,17 @@
 
 /* One-tap programmable key macros */
 .macro-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}.macro-button{display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:10px;text-align:left;background:#1b3045;border-color:#355878;font-size:13px}.macro-icon{font-size:21px}.macro-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #29394c;color:#c5d2e1;font-size:12px}.macro-row button{min-height:32px;padding:0 10px;font-size:11px;background:#30232a;border-color:#63404b;color:#ffc4ce}#macroKeys{display:block;width:100%;padding:12px;border-radius:11px;background:#0b121c;color:white;border:1px solid #35465b;font:14px ui-monospace,monospace;resize:vertical}
+
+
+/* iPhone-friendly gesture touchpad */
+.trackpad-card{margin:0 0 16px}
+.trackpad-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px}
+.trackpad-head strong{font-size:11px;letter-spacing:1.6px;color:#9fb1c7}
+.trackpad-head span,.trackpad-note{font-size:10px;color:#8095ad}
+.trackpad{height:172px;border:1px solid #35516d;border-radius:17px;background:radial-gradient(ellipse at center,#203a54 0%,#172a3e 65%,#142233 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative;overflow:hidden;cursor:crosshair}
+.trackpad:before{content:"";position:absolute;inset:12px;border:1px dashed #46627d;border-radius:11px;pointer-events:none;opacity:.55}
+.trackpad-cross{font-size:30px;line-height:1;color:#72baff;opacity:.8}
+.trackpad-hint{font-size:10px;letter-spacing:2px;color:#9db6d0}
+.trackpad-note{text-align:center;margin:7px 0 0;min-height:14px}
+.trackpad.gesture-flash{background:radial-gradient(ellipse at center,#2b5274 0%,#1a3048 70%,#142233 100%);border-color:#70baff}
+.trackpad:focus-visible{outline:2px solid #70baff;outline-offset:3px}

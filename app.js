@@ -32,6 +32,9 @@ const $=s=>document.querySelector(s);let ws=null;const status=$(".status"),statu
     const m=JSON.parse(e.data);
     if(m.event==="ms.channel.connect"){
      channelReady=true;clearTimeout(handshakeTimer);
+     // Remember only a connection that Samsung has actually accepted.
+     localStorage.setItem("riq-last-good-ip",ip);
+     localStorage.setItem("riq-ip",ip);
      setStatus("Connected to Samsung TV",true);
     }
     if(m.event==="ms.channel.unauthorized"){
@@ -200,7 +203,15 @@ $("#keyboardSend").addEventListener("click",()=>{
  }catch(e){keyboardStatus.textContent="Could not send text. Check the TV connection."}
 });
 
-render();renderMacros();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+render();renderMacros();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+// Reconnect automatically to the most recently confirmed Samsung TV.
+const lastGoodIp=localStorage.getItem("riq-last-good-ip")||localStorage.getItem("riq-ip")||"";
+if(lastGoodIp){
+ $("#tvip").value=lastGoodIp;
+ setStatus("Reconnecting to your last TV…");
+ window.setTimeout(()=>connect(),250);
+}
 $("#findApps").addEventListener("click",findTVApps);$("#addMacro").addEventListener("click",()=>{resetMacroEditor();$("#dlg").showModal();$("#macroName").focus()});$("#saveMacro").addEventListener("click",createMacro);
 
 

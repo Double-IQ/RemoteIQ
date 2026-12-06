@@ -330,32 +330,31 @@ if(trackpad){
   p.lastX=e.clientX;p.lastY=e.clientY;
   if(gesture&&Math.hypot(e.clientX-gesture.startX,e.clientY-gesture.startY)>threshold)gesture.moved=true;
  });
- const finishPointer=e=>{
+ const finishPointer=(e,cancelled=false)=>{
   if(!activePointers.has(e.pointerId))return;
   e.preventDefault();
   const p=activePointers.get(e.pointerId);
+  const endX=cancelled?p.lastX:e.clientX,endY=cancelled?p.lastY:e.clientY;
   const count=activePointers.size;
   activePointers.delete(e.pointerId);
   if(count>=2){
-   const dy=e.clientY-p.y;
+   const dy=endY-p.y;
    if(Math.abs(dy)>threshold)sendGesture(dy<0?"KEY_UP":"KEY_DOWN",2);
    else if(trackpadStatus)trackpadStatus.textContent="Two-finger swipe up or down to scroll";
    gesture=null;return;
   }
   if(!gesture)return;
-  const dx=e.clientX-gesture.startX,dy=e.clientY-gesture.startY;
+  const dx=endX-gesture.startX,dy=endY-gesture.startY;
   if(Math.max(Math.abs(dx),Math.abs(dy))<threshold){
-   key("KEY_ENTER");
-   if(trackpadStatus)trackpadStatus.textContent="Select sent";
-   trackpad.classList.add("gesture-flash");
+   if(!cancelled){key("KEY_ENTER");if(trackpadStatus)trackpadStatus.textContent="Select sent";trackpad.classList.add("gesture-flash")}
   }else{
    const direction=Math.abs(dx)>Math.abs(dy)?(dx<0?"KEY_LEFT":"KEY_RIGHT"):(dy<0?"KEY_UP":"KEY_DOWN");
    sendGesture(direction);
   }
   gesture=null;
  };
- document.addEventListener("pointerup",finishPointer);
- document.addEventListener("pointercancel",e=>{activePointers.delete(e.pointerId);gesture=null});
+ document.addEventListener("pointerup",e=>finishPointer(e,false));
+ document.addEventListener("pointercancel",e=>finishPointer(e,true));
  trackpad.addEventListener("contextmenu",e=>e.preventDefault());
  trackpad.addEventListener("keydown",e=>{
   const map={ArrowUp:"KEY_UP",ArrowDown:"KEY_DOWN",ArrowLeft:"KEY_LEFT",ArrowRight:"KEY_RIGHT",Enter:"KEY_ENTER"," ":"KEY_ENTER"};

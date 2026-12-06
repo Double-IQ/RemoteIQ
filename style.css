@@ -58,3 +58,6 @@
  .voice-keyboard-row .keyboard-launch{display:flex;align-items:center;justify-content:center;padding:10px}
  .voice-keyboard-row .keyboard-launch button{height:100%;min-height:54px;padding:8px 5px;font-size:12px}
 }
+
+/* Recording overlay stays available while the remote controls are used */
+.recording-bar{position:fixed;z-index:1000;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #39d98a;border-radius:14px;background:#102d25;color:#c8ffe1;box-shadow:0 8px 28px #0008;font-size:12px}.recording-bar[hidden]{display:none!important}.recording-bar button{min-height:36px;padding:0 12px;background:#174b38;border-color:#39a978;color:#e0fff0;font-size:12px;white-space:nowrap}

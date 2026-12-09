@@ -242,10 +242,11 @@ async function checkForUpdate(){
   latestUpdate=result;
   const available=!!result.available;
   updateBtn.classList.toggle("available",available);
-  updateBtn.textContent=available?"↻ Update available":"✓ Up to date";
-  updateBtn.setAttribute("aria-label",available?"Download and install "+result.latest:"Remote-IQ is up to date");
+  updateBtn.textContent=available?"↻ Update available":(result.current||"Version unknown");
+  updateBtn.classList.toggle("version-only",!available);
+  updateBtn.setAttribute("aria-label",available?"Download and install "+result.latest:"Remote-IQ version "+(result.current||"unknown")+"; up to date");
  }catch(error){
-  updateBtn.classList.remove("available");
+  updateBtn.classList.remove("available","version-only");
   updateBtn.textContent="↻ Update";
   updateBtn.setAttribute("aria-label","Check for updates");
   console.warn("Remote-IQ update check:",error);

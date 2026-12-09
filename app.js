@@ -80,14 +80,16 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
 function key(k){if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}ws.send(JSON.stringify({method:"ms.remote.control",params:{Cmd:"Click",DataOfCmd:k,Option:"false",TypeOfRemote:"SendRemoteKey"}}))}
 async function openQuickSettings(){
  if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}
- const steps=[["KEY_HOME",700],["KEY_LEFT",300],["KEY_DOWN",180],["KEY_DOWN",180],["KEY_DOWN",180],["KEY_DOWN",250],["KEY_ENTER",500]];
- setStatus("Navigating to TV Quick Settings…");
+ // Use the same Menu entry point as the Menu button. On the Q60C,
+ // Settings exposes quick options below it; Picture Setup is the sixth option.
+ const steps=[["KEY_MENU",650],["KEY_DOWN",220],["KEY_DOWN",180],["KEY_DOWN",180],["KEY_DOWN",180],["KEY_DOWN",180],["KEY_DOWN",250],["KEY_ENTER",450]];
+ setStatus("Opening Menu → Picture Setup…");
  for(const [command,delay] of steps){
   if(!ws||ws.readyState!==1){setStatus("Quick Settings navigation stopped: TV disconnected");return}
   key(command);
   await new Promise(resolve=>setTimeout(resolve,delay));
  }
- setStatus("Quick Settings navigation sent — check the TV");
+ setStatus("Picture Setup opened — Brightness should be selected");
 }
 document.querySelectorAll("[data-key]").forEach(b=>b.addEventListener("click",()=>key(b.dataset.key)));
 const quickSettingsButton=$("#quickSettingsButton");

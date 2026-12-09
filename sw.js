@@ -1,4 +1,4 @@
-const CACHE="remoteiq-shell-v8";
+const CACHE="remoteiq-shell-v9";
 const FILES=["./","./index.html","./style.css","./app.js","./manifest.webmanifest"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("message",event=>{if(event.data?.type==="SKIP_WAITING")self.skipWaiting()});

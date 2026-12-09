@@ -170,7 +170,7 @@ function runVoiceCommand(raw){
   "mute":"KEY_MUTE","mute the tv":"KEY_MUTE",
   "power off":"KEY_POWER","turn off":"KEY_POWER","power on":"KEY_POWER","turn on":"KEY_POWER",
   "home":"KEY_HOME","go home":"KEY_HOME","back":"KEY_RETURN","go back":"KEY_RETURN",
-  "settings":"KEY_SETTINGS","open settings":"KEY_SETTINGS","quick settings":"KEY_TOOLS","menu":"KEY_MENU","source":"KEY_SOURCE","input":"KEY_SOURCE",
+  "settings":"KEY_MENU","open settings":"KEY_MENU","quick settings":"KEY_MENU","menu":"KEY_MENU","source":"KEY_SOURCE","input":"KEY_SOURCE",
   "up":"KEY_UP","down":"KEY_DOWN","left":"KEY_LEFT","right":"KEY_RIGHT",
   "select":"KEY_ENTER","okay":"KEY_ENTER","ok":"KEY_ENTER","enter":"KEY_ENTER",
   "play":"KEY_PLAY","pause":"KEY_PLAY","stop":"KEY_STOP",

@@ -70,3 +70,7 @@
 .settings-header{display:flex;align-items:center;gap:14px;margin:0 0 20px;padding-bottom:14px;border-bottom:1px solid #2b3b4e}
 .settings-header #close{float:none;min-height:38px;padding:0 12px;background:#1b3045;border:1px solid #35516d;font-size:12px}
 .settings-header h2{margin:0;font-size:20px}
+
+
+/* Dedicated My Apps page opened from a left swipe on the touchpad. */
+.apps-page{position:relative;min-height:100dvh;width:100%;max-width:500px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 15px calc(28px + env(safe-area-inset-bottom));background:#0b111a;color:#f4f7fb;touch-action:pan-y}.apps-page[hidden]{display:none!important}.apps-page-header{display:flex;align-items:center;gap:12px;padding-bottom:15px;border-bottom:1px solid #2b3b4e}.apps-page-header h2{flex:1;margin:0;text-align:center;font-size:13px;letter-spacing:2px;color:#a9bed5}.apps-page-header button{min-height:38px;padding:0 12px;background:#1b3045;border:1px solid #35516d;font-size:12px}.apps-page-note{margin:15px 2px;color:#8095ad;font-size:11px}.apps-page .apps{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}.apps-page .appbtn{min-height:105px;background:linear-gradient(145deg,#1b3045,#142233);border-color:#35516d;font-size:12px}.apps-page .appbtn .emoji{font-size:32px}

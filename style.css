@@ -61,3 +61,11 @@
 
 /* Recording bar sits in normal page flow above the remote, never over it */
 .recording-bar{position:relative;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:10px 12px;border:1px solid #39d98a;border-radius:14px;background:#102d25;color:#c8ffe1;box-shadow:0 5px 18px #0005;font-size:12px}.recording-bar[hidden]{display:none!important}.recording-bar button{min-height:36px;padding:0 12px;background:#174b38;border-color:#39a978;color:#e0fff0;font-size:12px;white-space:nowrap}
+
+
+/* Remote Settings opens as a dedicated full-screen page */
+.settings-page[open]{position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;border:0;padding:calc(18px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));}
+.settings-page::backdrop{background:#0b111a}
+.settings-header{display:flex;align-items:center;gap:14px;margin:0 0 20px;padding-bottom:14px;border-bottom:1px solid #2b3b4e}
+.settings-header #close{float:none;min-height:38px;padding:0 12px;background:#1b3045;border:1px solid #35516d;font-size:12px}
+.settings-header h2{margin:0;font-size:20px}

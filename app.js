@@ -44,16 +44,16 @@ function openAppsPage(){$("#appsPage").hidden=false;$(".shell").hidden=true;wind
      localStorage.removeItem("riq-token");
      setStatus("TV requires authorisation. Approve Remote-IQ once; the TV token will be saved for the next connection.");
     }
-    if(m.event==="ed.installedApp.get"||m.event==="ed.edenApp.get"){
+    if(m.event==="ed.installedApp.get"||m.event==="ed.edenTV.get"||m.event==="ed.edenApp.get"){
      clearTimeout(appScanTimer);
      const payload=m.data?.data??m.data;
      const list=Array.isArray(payload)?payload:(Array.isArray(payload?.apps)?payload.apps:(Array.isArray(payload?.appDatas)?payload.appDatas:[]));
-     const normalised=list.map(a=>({...a,appId:a.appId||a.app_id||a.id,name:a.name||a.title||a.appId||a.app_id||a.id})).filter(a=>a.appId);
+     const normalised=list.map(a=>({...a,appId:a.appId||a.app_id||a.id,name:a.name||a.title||a.appId||a.app_id||a.id,launchType:Number(a.app_type)===2?"DEEP_LINK":"NATIVE_LAUNCH"})).filter(a=>a.appId);
      const known=new Set(discoveredApps.map(a=>a.appId));
      normalised.forEach(a=>{if(!known.has(a.appId)){discoveredApps.push(a);known.add(a.appId)}});
      showDiscoveredApps();
      if(discoveredApps.length)$("#appScanStatus").textContent="Found "+discoveredApps.length+" installed apps. Tap one to assign it.";
-     else $("#appScanStatus").textContent="The TV answered, but did not include an app list.";
+     else $("#appScanStatus").textContent="The TV replied, but its installed-app list was empty. You can still enter an ID manually.";
     }
     if(m.data?.token){localStorage.setItem(tokenKey,m.data.token);localStorage.setItem("riq-token",m.data.token);}
    }catch{}
@@ -95,26 +95,25 @@ function launch(i){
  if(!app.id){setStatus("Find TV Apps in settings, then assign this shortcut");return}
  if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}
  try{
-  ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.apps.launch",to:"host",data:{appId:app.id,action_type:"DEEP_LINK"}}}));
+  ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.apps.launch",to:"host",data:{appId:app.id,action_type:app.launchType||"NATIVE_LAUNCH",metaTag:""}}}));
   setStatus("Launch request sent: "+app.name,true);
  }catch(e){setStatus("Could not send app launch request");}
 }
 function findTVApps(){
- if(!ws||ws.readyState!==1){$("#appScanStatus").textContent="Connect to the TV first.";return}
+ if(!ws||ws.readyState!==1){$("#appScanStatus").textContent="Connect to the TV first. The secure TV connection must be active before scanning.";return}
  clearTimeout(appScanTimer);
- const catalog=[
-  {name:"Netflix",appId:"3201907018807"},
-  {name:"YouTube",appId:"111299001912"},
-  {name:"Prime Video",appId:"3201910019365"},
-  {name:"Disney+",appId:"3201901017640"},
-  {name:"Apple TV",appId:"3201807016597"},
-  {name:"Spotify",appId:"3201606009684"},
-  {name:"Plex",appId:"3201512006963"},
-  {name:"Internet",appId:"3201907018784"}
- ];
- discoveredApps=catalog;
+ discoveredApps=[];
  showDiscoveredApps();
- $("#appScanStatus").textContent="Choose an app to assign. These are common Samsung app IDs; availability and IDs can vary by TV region and firmware.";
+ $("#appScanStatus").textContent="Requesting the installed-app list from your Samsung TV…";
+ appScanTimer=setTimeout(()=>{
+  if(!discoveredApps.length)$("#appScanStatus").textContent="The TV did not return an installed-app list. This can happen on some Samsung firmware. You can still enter an app ID manually below.";
+ },7000);
+ try{
+  ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.installedApp.get",to:"host"}}));
+ }catch(e){
+  clearTimeout(appScanTimer);
+  $("#appScanStatus").textContent="Could not send the scan request. Check the TV connection.";
+ }
 }
 function showDiscoveredApps(){
  const root=$("#discoveredApps");root.replaceChildren();
@@ -126,7 +125,7 @@ function showDiscoveredApps(){
   b.textContent=name+" · "+appId;
   b.onclick=()=>{
    const target=Number($("#shortcutTarget").value);
-   shortcuts[target].name=name;shortcuts[target].id=appId;
+   shortcuts[target].name=name;shortcuts[target].id=appId;shortcuts[target].launchType=app.launchType||"NATIVE_LAUNCH";
    localStorage.setItem("riq-apps",JSON.stringify(shortcuts));render();edit();
    $("#appScanStatus").textContent=name+" assigned to shortcut "+(target+1)+".";
   };

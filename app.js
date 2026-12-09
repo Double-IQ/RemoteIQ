@@ -1,4 +1,5 @@
-const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg");page.hidden=false;page.classList.add("active");$(".shell").hidden=true;window.scrollTo(0,0)}function closeSettings(){const page=$("#dlg");page.hidden=true;page.classList.remove("active");$(".shell").hidden=false;window.scrollTo(0,0)}let ws=null;const status=$(".status"),statusText=$("#status"),led=$("#led");let ip=localStorage.getItem("riq-ip")||"";$("#tvip").value=ip;const defaults=[{name:"Netflix",icon:"🎬",id:"Netflix"},{name:"YouTube",icon:"▶️",id:"YouTube"},{name:"Prime Video",icon:"📺",id:"Amazon"},{name:"Shortcut 4",icon:"＋",id:""}];let shortcuts=JSON.parse(localStorage.getItem("riq-apps")||"null")||defaults;shortcuts.forEach(a=>{if(["Netflix","YouTube","Amazon"].includes(a.id))a.id="";});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));let discoveredApps=[];let appScanTimer=null;let macros=JSON.parse(localStorage.getItem("riq-macros")||"[]");if(!Array.isArray(macros))macros=[];let macroRunning=false;let editingMacroIndex=-1;function setStatus(t,on=false){statusText.textContent=t;status.classList.toggle("online",on)}function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function connect(){
+const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg");page.hidden=false;page.classList.add("active");$(".shell").hidden=true;window.scrollTo(0,0)}function closeSettings(){const page=$("#dlg");page.hidden=true;page.classList.remove("active");$(".shell").hidden=false;window.scrollTo(0,0)}
+function openAppsPage(){$("#appsPage").hidden=false;$(".shell").hidden=true;window.scrollTo(0,0)}function closeAppsPage(){$("#appsPage").hidden=true;$(".shell").hidden=false;window.scrollTo(0,0)}let ws=null;const status=$(".status"),statusText=$("#status"),led=$("#led");let ip=localStorage.getItem("riq-ip")||"";$("#tvip").value=ip;const defaults=[{name:"Netflix",icon:"🎬",id:"Netflix"},{name:"YouTube",icon:"▶️",id:"YouTube"},{name:"Prime Video",icon:"📺",id:"Amazon"},{name:"Shortcut 4",icon:"＋",id:""}];let shortcuts=JSON.parse(localStorage.getItem("riq-apps")||"null")||defaults;shortcuts.forEach(a=>{if(["Netflix","YouTube","Amazon"].includes(a.id))a.id="";});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));let discoveredApps=[];let appScanTimer=null;let macros=JSON.parse(localStorage.getItem("riq-macros")||"[]");if(!Array.isArray(macros))macros=[];let macroRunning=false;let editingMacroIndex=-1;function setStatus(t,on=false){statusText.textContent=t;status.classList.toggle("online",on)}function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function connect(){
  ip=$("#tvip").value.trim();
  if(!ip){setStatus("Enter TV IP address");return}
  localStorage.setItem("riq-ip",ip);
@@ -131,7 +132,7 @@ function showDiscoveredApps(){
   };
   root.append(b);
  });
-}function edit(){const root=$("#editor");root.innerHTML="";shortcuts.forEach((a,i)=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<input data-n="${i}" aria-label="Name" value="${safe(a.name)}"><input data-a="${i}" aria-label="App ID" placeholder="TV app ID" value="${safe(a.id)}"><input data-i="${i}" aria-label="Icon" value="${safe(a.icon)}">`;root.append(r)})}$("#settings").onclick=()=>{openSettings();edit()};$("#edit").onclick=()=>{openSettings();edit()};$("#close").onclick=()=>closeSettings();$("#connect").onclick=()=>{connect();closeSettings()};$("#disconnect").onclick=()=>{if(ws)ws.close();ws=null;setStatus("Disconnected")};$("#save").onclick=()=>{shortcuts.forEach((a,i)=>{a.name=$(`[data-n="${i}"]`).value.trim()||"App";a.id=$(`[data-a="${i}"]`).value.trim();a.icon=$(`[data-i="${i}"]`).value.trim()||"📱"});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));render();closeSettings()};
+}function edit(){const root=$("#editor");root.innerHTML="";shortcuts.forEach((a,i)=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<input data-n="${i}" aria-label="Name" value="${safe(a.name)}"><input data-a="${i}" aria-label="App ID" placeholder="TV app ID" value="${safe(a.id)}"><input data-i="${i}" aria-label="Icon" value="${safe(a.icon)}">`;root.append(r)})}$("#appsBack").onclick=closeAppsPage;$("#edit").onclick=()=>{openSettings();edit()};$("#close").onclick=()=>closeSettings();$("#connect").onclick=()=>{connect();closeSettings()};$("#disconnect").onclick=()=>{if(ws)ws.close();ws=null;setStatus("Disconnected")};$("#save").onclick=()=>{shortcuts.forEach((a,i)=>{a.name=$(`[data-n="${i}"]`).value.trim()||"App";a.id=$(`[data-a="${i}"]`).value.trim();a.icon=$(`[data-i="${i}"]`).value.trim()||"📱"});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));render();closeSettings()};
 // Send recognised or typed text to the Samsung TV's focused input field.
 function sendTextToTV(text){
  if(!ws||ws.readyState!==1)return false;
@@ -307,6 +308,8 @@ dpadModeBtn.addEventListener("click",()=>setNavigationMode("dpad"));
 setNavigationMode("touchpad");
 
 
+const appsPage=$("#appsPage");let appsSwipeStart=null;appsPage.addEventListener("pointerdown",e=>{appsSwipeStart={x:e.clientX,y:e.clientY}});appsPage.addEventListener("pointerup",e=>{if(!appsSwipeStart)return;const dx=e.clientX-appsSwipeStart.x,dy=e.clientY-appsSwipeStart.y;appsSwipeStart=null;if(dx>45&&Math.abs(dx)>Math.abs(dy))closeAppsPage()});
+
 if(trackpad){
  const activePointers=new Map();
  let gesture=null;
@@ -346,6 +349,7 @@ if(trackpad){
   }
   if(!gesture)return;
   const dx=endX-gesture.startX,dy=endY-gesture.startY;
+  if(Math.abs(dx)>=threshold&&Math.abs(dx)>Math.abs(dy)&&dx<0){openAppsPage();if(trackpadStatus)trackpadStatus.textContent="My Apps opened";gesture=null;return}
   if(Math.max(Math.abs(dx),Math.abs(dy))<threshold){
    if(!cancelled){key("KEY_ENTER");if(trackpadStatus)trackpadStatus.textContent="Select sent";trackpad.classList.add("gesture-flash")}
   }else{

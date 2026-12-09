@@ -36,7 +36,7 @@ jobs:
           TAG="v$VERSION"
           mkdir -p dist/package
           cp index.html style.css app.js manifest.webmanifest update.php dist/package/
-          sed "s/remoteiq-shell-v8/remoteiq-shell-v$GITHUB_RUN_NUMBER/" sw.js > dist/package/sw.js
+          sed -E "s/remoteiq-shell-v[0-9]+/remoteiq-shell-v$GITHUB_RUN_NUMBER/" sw.js > dist/package/sw.js
           printf '%s\n' "$VERSION" > dist/package/VERSION
           cat > dist/package/manifest.json <<EOF
           {

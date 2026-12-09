@@ -306,9 +306,6 @@ touchpadModeBtn.addEventListener("click",()=>setNavigationMode("touchpad"));
 dpadModeBtn.addEventListener("click",()=>setNavigationMode("dpad"));
 setNavigationMode("touchpad");
 
-// Automatically reconnect to the last TV that successfully authorised Remote-IQ when the PWA is reopened.
-const lastGoodIp=localStorage.getItem("riq-last-good-ip");
-if(lastGoodIp){$("#tvip").value=lastGoodIp;localStorage.setItem("riq-ip",lastGoodIp);window.setTimeout(()=>connect(),350);}
 
 if(trackpad){
  const activePointers=new Map();

@@ -81,15 +81,22 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
 function key(k){if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}ws.send(JSON.stringify({method:"ms.remote.control",params:{Cmd:"Click",DataOfCmd:k,Option:"false",TypeOfRemote:"SendRemoteKey"}}))}
 async function openBrightness(){
  if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}
- // Use the Menu entry point, then open Picture Setup, where Brightness is the first control.
- const steps=[["KEY_MENU",650],["KEY_DOWN",220],["KEY_DOWN",180],["KEY_DOWN",180],["KEY_DOWN",180],["KEY_DOWN",180],["KEY_DOWN",250],["KEY_ENTER",450]];
- setStatus("Finding Brightness in TV Menu…");
+ // Confirmed Samsung Q60C path: Menu > Picture > Expert Settings > Brightness.
+ const steps=[
+  ["KEY_MENU",650],
+  ["KEY_DOWN",300],
+  ["KEY_ENTER",500],
+  ["KEY_DOWN",250],
+  ["KEY_DOWN",250],
+  ["KEY_ENTER",550]
+ ];
+ setStatus("Opening Picture > Expert Settings…");
  for(const [command,delay] of steps){
   if(!ws||ws.readyState!==1){setStatus("Brightness navigation stopped: TV disconnected");return}
   key(command);
   await new Promise(resolve=>setTimeout(resolve,delay));
  }
- setStatus("Picture Setup opened — Brightness is the first control");
+ setStatus("Expert Settings opened — Brightness selected",true);
 }
 document.querySelectorAll("[data-key]").forEach(b=>b.addEventListener("click",()=>key(b.dataset.key)));
 const quickSettingsButton=$("#quickSettingsButton");

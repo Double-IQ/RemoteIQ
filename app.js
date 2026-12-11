@@ -78,22 +78,21 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
  }
 }
 function key(k){if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}ws.send(JSON.stringify({method:"ms.remote.control",params:{Cmd:"Click",DataOfCmd:k,Option:"false",TypeOfRemote:"SendRemoteKey"}}))}
-async function openQuickSettings(){
+async function openBrightness(){
  if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}
- // Use the same Menu entry point as the Menu button. On the Q60C,
- // Settings exposes quick options below it; Picture Setup is the sixth option.
+ // Use the Menu entry point, then open Picture Setup, where Brightness is the first control.
  const steps=[["KEY_MENU",650],["KEY_DOWN",220],["KEY_DOWN",180],["KEY_DOWN",180],["KEY_DOWN",180],["KEY_DOWN",180],["KEY_DOWN",250],["KEY_ENTER",450]];
- setStatus("Opening Menu → Picture Setup…");
+ setStatus("Finding Brightness in TV Menu…");
  for(const [command,delay] of steps){
-  if(!ws||ws.readyState!==1){setStatus("Quick Settings navigation stopped: TV disconnected");return}
+  if(!ws||ws.readyState!==1){setStatus("Brightness navigation stopped: TV disconnected");return}
   key(command);
   await new Promise(resolve=>setTimeout(resolve,delay));
  }
- setStatus("Picture Setup opened — Brightness should be selected");
+ setStatus("Picture Setup opened — Brightness is the first control");
 }
 document.querySelectorAll("[data-key]").forEach(b=>b.addEventListener("click",()=>key(b.dataset.key)));
 const quickSettingsButton=$("#quickSettingsButton");
-if(quickSettingsButton)quickSettingsButton.addEventListener("click",openQuickSettings);function render(){const root=$("#apps");root.replaceChildren();shortcuts.forEach((a,i)=>{const b=document.createElement("button");b.className="appbtn";b.innerHTML=`<span class="emoji">${safe(a.icon||"📱")}</span><span>${safe(a.name||"App")}</span>`;b.onclick=()=>launch(i);root.append(b)})}function saveMacros(){localStorage.setItem("riq-macros",JSON.stringify(macros));renderMacros()}
+if(quickSettingsButton)quickSettingsButton.addEventListener("click",openBrightness);function render(){const root=$("#apps");root.replaceChildren();shortcuts.forEach((a,i)=>{const b=document.createElement("button");b.className="appbtn";b.innerHTML=`<span class="emoji">${safe(a.icon||"📱")}</span><span>${safe(a.name||"App")}</span>`;b.onclick=()=>launch(i);root.append(b)})}function saveMacros(){localStorage.setItem("riq-macros",JSON.stringify(macros));renderMacros()}
 const allowedMacroKeys=new Set(["KEY_POWER","KEY_SETTINGS","KEY_UP","KEY_DOWN","KEY_LEFT","KEY_RIGHT","KEY_ENTER","KEY_RETURN","KEY_HOME","KEY_MENU","KEY_SOURCE","KEY_EXIT","KEY_INFO","KEY_GUIDE","KEY_TOOLS","KEY_VOLUP","KEY_VOLDOWN","KEY_MUTE","KEY_CHUP","KEY_CHDOWN","KEY_PLAY","KEY_PAUSE","KEY_STOP","KEY_REWIND","KEY_FF","KEY_RECORD","KEY_RED","KEY_GREEN","KEY_YELLOW","KEY_BLUE",...Array.from({length:10},(_,i)=>"KEY_"+i)]);
 function renderMacros(){const list=$("#macroList");if(!list)return;list.replaceChildren();if(!macros.length){const p=document.createElement("p");p.className="note";p.textContent="No macros saved yet. Create one using the editor above.";list.append(p);return}macros.forEach((m,i)=>{const row=document.createElement("div");row.className="macro-row";const label=document.createElement("span");label.textContent=m.name+" · "+m.keys.length+" keys";const actions=document.createElement("div");actions.className="macro-actions";const run=document.createElement("button");run.type="button";run.textContent="Run";run.addEventListener("click",()=>runMacro(i));const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";edit.addEventListener("click",()=>{editingMacroIndex=i;$("#macroName").value=m.name;$("#macroIcon").value=m.icon||"⚡";$("#macroKeys").value=(m.steps||m.keys.map(key=>({key,duration:150}))).map(s=>typeof s==="string"?s:(s.key+" ("+s.duration+"ms)")).join(", ");$("#macroDelay").value=String(m.delay||350);$("#saveMacro").textContent="Save changes";openSettings();$("#macroName").focus()});const del=document.createElement("button");del.type="button";del.textContent="Remove";del.addEventListener("click",()=>{macros.splice(i,1);if(editingMacroIndex===i)resetMacroEditor();else if(editingMacroIndex>i)editingMacroIndex--;saveMacros()});actions.append(run,edit,del);row.append(label,actions);list.append(row)})}
 function runMacro(index){const m=macros[index];if(!m||macroRunning)return;if(!ws||ws.readyState!==1){setStatus("Connect to TV before running a macro");return}const steps=m.steps||m.keys.map(key=>({key,duration:150}));macroRunning=true;setStatus("Running macro: "+m.name);let step=0;const sendNext=()=>{if(!ws||ws.readyState!==1){macroRunning=false;setStatus("Macro stopped: TV disconnected");return}if(step>=steps.length){macroRunning=false;setStatus("Macro complete: "+m.name,true);return}const item=steps[step++],k=typeof item==="string"?item:item.key,duration=Math.max(100,Math.min(5000,Number(item.duration)||150));try{ws.send(JSON.stringify({method:"ms.remote.control",params:{Cmd:"Press",DataOfCmd:k,Option:"false",TypeOfRemote:"SendRemoteKey"}}));setTimeout(()=>{try{if(ws&&ws.readyState===1)ws.send(JSON.stringify({method:"ms.remote.control",params:{Cmd:"Release",DataOfCmd:k,Option:"false",TypeOfRemote:"SendRemoteKey"}}))}catch{}setTimeout(sendNext,m.delay)},duration)}catch(e){macroRunning=false;setStatus("Macro stopped: could not send key")}};sendNext()}

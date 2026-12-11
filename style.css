@@ -80,3 +80,6 @@
 
 /* Dedicated volume controls */
 .volume-controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.volume-controls button{background:#183650;border-color:#356486;color:#c8e8ff}
+
+/* Stored macros on the main remote screen, above My Apps. */
+.macros-home-card .head{display:flex;align-items:center;justify-content:space-between}.macros-home-card .head button{min-height:33px;padding:0 13px;font-size:12px}.macros-home-card .note{margin:12px 0 2px}.macros-home-card .macro-button{min-width:0;min-height:54px}.macros-home-card .macro-button span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

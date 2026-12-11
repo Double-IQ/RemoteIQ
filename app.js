@@ -79,6 +79,19 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
  }
 }
 function key(k){if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}ws.send(JSON.stringify({method:"ms.remote.control",params:{Cmd:"Click",DataOfCmd:k,Option:"false",TypeOfRemote:"SendRemoteKey"}}))}
+// Exit closes stacked TV menus/overlays with Back commands; KEY_EXIT on this TV returns to Home.
+async function exitOverlays(){
+ if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}
+ setStatus("Closing TV menus and overlays…");
+ for(let i=0;i<2;i++){
+  if(!ws||ws.readyState!==1){setStatus("Exit stopped: TV disconnected");return}
+  key("KEY_RETURN");
+  if(i===0)await new Promise(resolve=>setTimeout(resolve,250));
+ }
+ setStatus("Back commands sent — current app left open",true);
+}
+const exitOverlaysButton=$("#exitOverlaysButton");
+if(exitOverlaysButton)exitOverlaysButton.addEventListener("click",exitOverlays);
 async function openBrightness(){
  if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}
  // Confirmed Samsung Q60C path: Menu > Picture > Expert Settings > Brightness.

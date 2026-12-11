@@ -47,8 +47,9 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
     if(m.event==="ed.installedApp.get"||m.event==="ed.edenTV.get"||m.event==="ed.edenApp.get"){
      clearTimeout(appScanTimer);
      const payload=m.data?.data??m.data;
-     const list=Array.isArray(payload)?payload:(Array.isArray(payload?.apps)?payload.apps:(Array.isArray(payload?.appDatas)?payload.appDatas:[]));
-     const normalised=list.map(a=>({...a,appId:a.appId||a.app_id||a.id,name:a.name||a.title||a.appId||a.app_id||a.id,launchType:Number(a.app_type)===2?"DEEP_LINK":"NATIVE_LAUNCH"})).filter(a=>a.appId);
+     const candidates=[payload,payload?.apps,payload?.appDatas,payload?.data,payload?.data?.apps,payload?.data?.appDatas];
+     const list=candidates.find(Array.isArray)||[];
+     const normalised=list.map(a=>({...a,appId:a.appId||a.app_id||a.id||a.appID,name:a.name||a.title||a.appName||a.appId||a.app_id||a.id,launchType:Number(a.app_type??a.appType)===2?"DEEP_LINK":"NATIVE_LAUNCH"})).filter(a=>a.appId);
      const known=new Set(discoveredApps.map(a=>a.appId));
      normalised.forEach(a=>{if(!known.has(a.appId)){discoveredApps.push(a);known.add(a.appId)}});
      showDiscoveredApps();
@@ -121,12 +122,15 @@ function findTVApps(){
  clearTimeout(appScanTimer);
  discoveredApps=[];
  showDiscoveredApps();
- $("#appScanStatus").textContent="Requesting the installed-app list from your Samsung TV…";
+ $("#appScanStatus").textContent="Requesting installed apps from your Samsung TV (two discovery methods)…";
  appScanTimer=setTimeout(()=>{
   if(!discoveredApps.length)$("#appScanStatus").textContent="The TV did not return an installed-app list. This can happen on some Samsung firmware. You can still enter an app ID manually below.";
  },7000);
  try{
   ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.installedApp.get",to:"host"}}));
+  // Some newer Samsung firmware ignores the basic installed-app query but
+  // responds to the Eden app catalogue request.
+  ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.edenApp.get",to:"host"}}));
  }catch(e){
   clearTimeout(appScanTimer);
   $("#appScanStatus").textContent="Could not send the scan request. Check the TV connection.";

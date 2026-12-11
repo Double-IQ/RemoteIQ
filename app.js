@@ -94,11 +94,12 @@ const exitOverlaysButton=$("#exitOverlaysButton");
 if(exitOverlaysButton)exitOverlaysButton.addEventListener("click",exitOverlays);
 async function openBrightness(){
  if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}
- // Confirmed Samsung Q60C path: Menu > Picture > Expert Settings > Brightness.
+ // Confirmed Samsung Q60C path: Menu > Picture > (down three times) > Expert Settings > Brightness.
  const steps=[
   ["KEY_MENU",650],
   ["KEY_DOWN",300],
   ["KEY_ENTER",500],
+  ["KEY_DOWN",250],
   ["KEY_DOWN",250],
   ["KEY_DOWN",250],
   ["KEY_ENTER",550]

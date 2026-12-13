@@ -63,7 +63,8 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
   };
   // Samsung's Standard app-launch API uses a separate control WebSocket at /api/v2.
   // It is independent of the remote-control socket used for keys and Remote launches.
-  const controlSocket=new WebSocket(`wss://${ip}:8002/api/v2?name=${encoded}`);
+  const controlTokenParam=savedToken?"&token="+encodeURIComponent(savedToken):"";
+  const controlSocket=new WebSocket(`wss://${ip}:8002/api/v2?name=${encoded}${controlTokenParam}`);
   wsControl=controlSocket;
   controlSocket.onmessage=e=>{
    if(controlSocket!==wsControl)return;

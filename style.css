@@ -83,3 +83,12 @@
 
 /* Stored macros on the main remote screen, above My Apps. */
 .macros-home-card .head{display:flex;align-items:center;justify-content:space-between}.macros-home-card .head button{min-height:33px;padding:0 13px;font-size:12px}.macros-home-card .note{margin:12px 0 2px}.macros-home-card .macro-button{min-width:0;min-height:54px}.macros-home-card .macro-button span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+
+/* Treat remote buttons as hardware controls: allow long-press recording without iOS zoom/callouts. */
+button[data-key],#quickSettingsButton,#exitOverlaysButton{
+ -webkit-touch-callout:none;
+ -webkit-user-select:none;
+ user-select:none;
+ touch-action:none;
+}

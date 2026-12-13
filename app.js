@@ -1,10 +1,12 @@
-const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg");page.hidden=false;page.classList.add("active");$(".shell").hidden=true;window.scrollTo(0,0)}function closeSettings(){const page=$("#dlg");page.hidden=true;page.classList.remove("active");$(".shell").hidden=false;window.scrollTo(0,0)}let ws=null;const status=$(".status"),statusText=$("#status"),led=$("#led");let ip=localStorage.getItem("riq-ip")||"";$("#tvip").value=ip;const defaults=[{name:"Netflix",icon:"🎬",id:"Netflix"},{name:"YouTube",icon:"▶️",id:"YouTube"},{name:"Prime Video",icon:"📺",id:"Amazon"},{name:"Shortcut 4",icon:"＋",id:""}];let shortcuts=JSON.parse(localStorage.getItem("riq-apps")||"null")||defaults;shortcuts.forEach(a=>{if(["Netflix","YouTube","Amazon"].includes(a.id))a.id="";});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));let discoveredApps=[];let appScanTimer=null;let macros=JSON.parse(localStorage.getItem("riq-macros")||"[]");if(!Array.isArray(macros))macros=[];let macroRunning=false;let editingMacroIndex=-1;let diagnosticState="Not started";let diagnosticError="";let diagnosticUpdated="";let activeSocketIP="not started";let lastSocketEvent="none";let socketCloseCode="none";let socketCloseReason="none";let socketEverOpened=false;let tlsProbeState="Not tested";function setStatus(t,on=false){statusText.textContent=t;status.classList.toggle("online",on);diagnosticState=t;diagnosticUpdated=new Date().toISOString()}function showDiagnostics(){const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;const details={mode:standalone?"Home Screen standalone":"Browser tab",origin:location.origin,protocol:location.protocol,secureContext:window.isSecureContext,hostname:location.hostname,ipField:$("#tvip").value.trim()||"empty",storedTVIP:localStorage.getItem("riq-ip")||"not set",activeWebSocketTVIP:activeSocketIP,webSocketURL:activeSocketIP==="not started"?"not created":`wss://${activeSocketIP}:8002/api/v2/channels/samsung.remote.control`,lastSocketEvent,socketEverOpened, socketCloseCode,socketCloseReason,webSocketState:ws?["CONNECTING","OPEN","CLOSING","CLOSED"][ws.readyState]||ws.readyState:"not created",diagnosticStatus:diagnosticState,lastUpdate:diagnosticUpdated||"not yet",lastSocketError:diagnosticError||"none",tvHttpsProbe:tlsProbeState,serviceWorkerController:!!navigator.serviceWorker?.controller,userAgent:navigator.userAgent};const out=$("#connectionDiagnostics");if(out)out.textContent=Object.entries(details).map(([k,v])=>k+": "+v).join("\n")}async function testTVTLS(){const target=$("#tvip").value.trim();if(!target){tlsProbeState="Not run: enter the TV IP first";showDiagnostics();return}tlsProbeState="Testing HTTPS/TLS at "+target+":8002…";showDiagnostics();let timer;try{const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("timeout")),7000)});const request=fetch("https://"+target+":8002/api/v2/",{method:"GET",mode:"no-cors",cache:"no-store",credentials:"omit"});const response=await Promise.race([request,timeout]);tlsProbeState=response.type==="opaque"?"HTTPS/TLS handshake succeeded; server response is opaque (HTTP details unavailable)":"HTTPS probe returned response type "+response.type+" (status "+response.status+")";}catch(e){tlsProbeState=e.message==="timeout"?"HTTPS/TLS probe timed out after 7 seconds":"HTTPS/TLS probe failed before a response; browser does not expose whether certificate or network caused it";}finally{clearTimeout(timer);showDiagnostics()}}function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function connect(){
+const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg");page.hidden=false;page.classList.add("active");$(".shell").hidden=true;window.scrollTo(0,0)}function closeSettings(){const page=$("#dlg");page.hidden=true;page.classList.remove("active");$(".shell").hidden=false;window.scrollTo(0,0)}let ws=null,wsControl=null,controlReady=false;const status=$(".status"),statusText=$("#status"),led=$("#led");let ip=localStorage.getItem("riq-ip")||"";$("#tvip").value=ip;const defaults=[{name:"Netflix",icon:"🎬",id:"Netflix"},{name:"YouTube",icon:"▶️",id:"YouTube"},{name:"Prime Video",icon:"📺",id:"Amazon"},{name:"Shortcut 4",icon:"＋",id:""}];let shortcuts=JSON.parse(localStorage.getItem("riq-apps")||"null")||defaults;shortcuts.forEach(a=>{if(["Netflix","YouTube","Amazon"].includes(a.id))a.id="";});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));let discoveredApps=[];let appScanTimer=null;let macros=JSON.parse(localStorage.getItem("riq-macros")||"[]");if(!Array.isArray(macros))macros=[];let macroRunning=false;let editingMacroIndex=-1;let diagnosticState="Not started";let diagnosticError="";let diagnosticUpdated="";let activeSocketIP="not started";let lastSocketEvent="none";let socketCloseCode="none";let socketCloseReason="none";let socketEverOpened=false;let tlsProbeState="Not tested";function setStatus(t,on=false){statusText.textContent=t;status.classList.toggle("online",on);diagnosticState=t;diagnosticUpdated=new Date().toISOString()}function showDiagnostics(){const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;const details={mode:standalone?"Home Screen standalone":"Browser tab",origin:location.origin,protocol:location.protocol,secureContext:window.isSecureContext,hostname:location.hostname,ipField:$("#tvip").value.trim()||"empty",storedTVIP:localStorage.getItem("riq-ip")||"not set",activeWebSocketTVIP:activeSocketIP,webSocketURL:activeSocketIP==="not started"?"not created":`wss://${activeSocketIP}:8002/api/v2/channels/samsung.remote.control`,lastSocketEvent,socketEverOpened, socketCloseCode,socketCloseReason,webSocketState:ws?["CONNECTING","OPEN","CLOSING","CLOSED"][ws.readyState]||ws.readyState:"not created",diagnosticStatus:diagnosticState,lastUpdate:diagnosticUpdated||"not yet",lastSocketError:diagnosticError||"none",tvHttpsProbe:tlsProbeState,serviceWorkerController:!!navigator.serviceWorker?.controller,userAgent:navigator.userAgent};const out=$("#connectionDiagnostics");if(out)out.textContent=Object.entries(details).map(([k,v])=>k+": "+v).join("\n")}async function testTVTLS(){const target=$("#tvip").value.trim();if(!target){tlsProbeState="Not run: enter the TV IP first";showDiagnostics();return}tlsProbeState="Testing HTTPS/TLS at "+target+":8002…";showDiagnostics();let timer;try{const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("timeout")),7000)});const request=fetch("https://"+target+":8002/api/v2/",{method:"GET",mode:"no-cors",cache:"no-store",credentials:"omit"});const response=await Promise.race([request,timeout]);tlsProbeState=response.type==="opaque"?"HTTPS/TLS handshake succeeded; server response is opaque (HTTP details unavailable)":"HTTPS probe returned response type "+response.type+" (status "+response.status+")";}catch(e){tlsProbeState=e.message==="timeout"?"HTTPS/TLS probe timed out after 7 seconds":"HTTPS/TLS probe failed before a response; browser does not expose whether certificate or network caused it";}finally{clearTimeout(timer);showDiagnostics()}}function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function connect(){
  ip=$("#tvip").value.trim();
  if(!ip){setStatus("Enter TV IP address");return}
  activeSocketIP=ip;
  localStorage.setItem("riq-ip",ip);
  try{
   if(ws)ws.close();
+  if(wsControl)wsControl.close();
+  wsControl=null;controlReady=false;
   const encoded=btoa("RemoteIQ").replace(/=+$/,"");
   // Samsung issues a per-device authorisation token after the first approved connection.
   // Keep it per TV and present it on subsequent WebSocket handshakes.
@@ -59,6 +61,25 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
     if(m.data?.token){localStorage.setItem(tokenKey,m.data.token);localStorage.setItem("riq-token",m.data.token);}
    }catch{}
   };
+  // Samsung's Standard app-launch API uses a separate control WebSocket at /api/v2.
+  // It is independent of the remote-control socket used for keys and Remote launches.
+  const controlSocket=new WebSocket(`wss://${ip}:8002/api/v2?name=${encoded}`);
+  wsControl=controlSocket;
+  controlSocket.onmessage=e=>{
+   if(controlSocket!==wsControl)return;
+   try{
+    const message=JSON.parse(e.data);
+    if(message.event==="ms.channel.connect")controlReady=true;
+    if(message.result!==undefined&&message.id){
+     if(message.error){setStatus("TV rejected app launch ("+(message.error.message||message.error.code||"unknown error")+")");}
+     else if(message.result===true||message.result?.visible===true)setStatus("TV confirmed app launch",true);
+     else setStatus("TV responded to the app request; launch status is not confirmed",true);
+    }
+    if(message.error&&message.id)setStatus("TV rejected app launch: "+(message.error.message||message.error.code||"unknown error"));
+   }catch{}
+  };
+  controlSocket.onerror=()=>{if(controlSocket===wsControl)controlReady=false};
+  controlSocket.onclose=()=>{if(controlSocket===wsControl)controlReady=false};
   ws.onerror=()=>{
    if(socket!==ws||channelReady)return;
    lastSocketEvent="error";diagnosticError="WebSocket error event; browser does not expose the underlying cause";diagnosticUpdated=new Date().toISOString();
@@ -131,12 +152,18 @@ function resetMacroEditor(){editingMacroIndex=-1;$("#macroName").value="";$("#ma
 function createMacro(){const name=$("#macroName").value.trim(),icon=$("#macroIcon").value.trim()||"⚡",raw=$("#macroKeys").value.trim(),delay=Math.max(100,Math.min(3000,Number($("#macroDelay").value)||350));const steps=Array.from(raw.matchAll(/(KEY_[A-Z0-9_]+)(?:\s*\((\d+)\s*ms\))?/gi),m=>({key:m[1].toUpperCase(),duration:m[2]?Number(m[2]):150}));if(!name){setStatus("Enter a name for the macro");$("#macroName").focus();return}if(!steps.length||steps.length>30||steps.some(s=>!allowedMacroKeys.has(s.key))){setStatus("Record or enter 1–30 valid Samsung keys");return}const keys=steps.map(s=>s.key);const saved={name,icon,keys,steps,delay};if(editingMacroIndex>=0&&macros[editingMacroIndex]){macros[editingMacroIndex]=saved;setStatus("Updated macro: "+name,true)}else{macros.push(saved);setStatus("Saved macro: "+name,true)}recordedMacroSteps=[];resetMacroEditor();saveMacros()}
 function launch(i){
  const app=shortcuts[i];
- if(!app.id){setStatus("Find TV Apps in settings, then assign this shortcut");return}
+ if(!app.id){setStatus("Add the exact Samsung app ID in Settings");return}
  if(!ws||ws.readyState!==1){setStatus("Connect to TV first");return}
  try{
-  ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.apps.launch",to:"host",data:{appId:app.id,action_type:app.launchType||"NATIVE_LAUNCH",metaTag:""}}}));
-  setStatus("Launch request sent: "+app.name,true);
- }catch(e){setStatus("Could not send app launch request");}
+  const launchType=app.launchType||"DEEP_LINK";
+  if(launchType==="DEEP_LINK"&&wsControl&&wsControl.readyState===1&&controlReady){
+   wsControl.send(JSON.stringify({id:app.id,method:"ms.application.start",params:{id:app.id}}));
+   setStatus("Standard launch request sent: "+app.name);
+  }else{
+   ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.apps.launch",to:"host",data:{appId:app.id,action_type:launchType,metaTag:""}}}));
+   setStatus((launchType==="DEEP_LINK"?"Remote fallback":"Native launch")+" request sent: "+app.name);
+  }
+ }catch(e){setStatus("Could not send app launch request: "+(e.message||"connection error"));}
 }
 function findTVApps(){
  if(!ws||ws.readyState!==1){$("#appScanStatus").textContent="Connect to the TV first. The secure TV connection must be active before scanning.";return}
@@ -167,13 +194,13 @@ function showDiscoveredApps(){
   b.textContent=name+" · "+appId;
   b.onclick=()=>{
    const target=Number($("#shortcutTarget").value);
-   shortcuts[target].name=name;shortcuts[target].id=appId;shortcuts[target].launchType=app.launchType||"NATIVE_LAUNCH";
+   shortcuts[target].name=name;shortcuts[target].id=appId;shortcuts[target].launchType=app.launchType||"DEEP_LINK";
    localStorage.setItem("riq-apps",JSON.stringify(shortcuts));render();edit();
    $("#appScanStatus").textContent=name+" assigned to shortcut "+(target+1)+".";
   };
   root.append(b);
  });
-}function edit(){const root=$("#editor");root.innerHTML="";shortcuts.forEach((a,i)=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<input data-n="${i}" aria-label="Name" value="${safe(a.name)}"><input data-a="${i}" aria-label="App ID" placeholder="TV app ID" value="${safe(a.id)}"><input data-i="${i}" aria-label="Icon" value="${safe(a.icon)}">`;root.append(r)})}$("#manageApps").onclick=()=>{openSettings();edit()};$("#manageMacros").onclick=()=>openSettings();$("#settings").onclick=()=>{openSettings();edit()};$("#close").onclick=()=>closeSettings();$("#connect").onclick=()=>{connect();closeSettings()};$("#disconnect").onclick=()=>{if(ws)ws.close();ws=null;setStatus("Disconnected")};$("#showConnectionDiagnostics")?.addEventListener("click",showDiagnostics);$("#testTVTLS")?.addEventListener("click",testTVTLS);$("#save").onclick=()=>{shortcuts.forEach((a,i)=>{a.name=$(`[data-n="${i}"]`).value.trim()||"App";a.id=$(`[data-a="${i}"]`).value.trim();a.icon=$(`[data-i="${i}"]`).value.trim()||"📱"});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));render();closeSettings()};
+}function edit(){const root=$("#editor");root.innerHTML="";shortcuts.forEach((a,i)=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<input data-n="${i}" aria-label="Name" value="${safe(a.name)}"><input data-a="${i}" aria-label="App ID" placeholder="TV app ID" value="${safe(a.id)}"><input data-i="${i}" aria-label="Icon" value="${safe(a.icon)}">`;root.append(r)})}$("#manageApps").onclick=()=>{openSettings();edit()};$("#manageMacros").onclick=()=>openSettings();$("#settings").onclick=()=>{openSettings();edit()};$("#close").onclick=()=>closeSettings();$("#connect").onclick=()=>{connect();closeSettings()};$("#disconnect").onclick=()=>{if(ws)ws.close();if(wsControl)wsControl.close();ws=null;wsControl=null;controlReady=false;setStatus("Disconnected")};$("#showConnectionDiagnostics")?.addEventListener("click",showDiagnostics);$("#testTVTLS")?.addEventListener("click",testTVTLS);$("#save").onclick=()=>{shortcuts.forEach((a,i)=>{a.name=$(`[data-n="${i}"]`).value.trim()||"App";a.id=$(`[data-a="${i}"]`).value.trim();a.icon=$(`[data-i="${i}"]`).value.trim()||"📱"});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));render();closeSettings()};
 // Send recognised or typed text to the Samsung TV's focused input field.
 function sendTextToTV(text){
  if(!ws||ws.readyState!==1)return false;

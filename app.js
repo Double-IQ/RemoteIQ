@@ -75,7 +75,15 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
      else if(message.result===true||message.result?.visible===true)setStatus("TV confirmed app launch",true);
      else setStatus("TV responded to the app request; launch status is not confirmed",true);
     }
-    if(message.error&&message.id)setStatus("TV rejected app launch: "+(message.error.message||message.error.code||"unknown error"));
+    if(message.error&&message.id){
+     // If Standard is unsupported for this app, retry once through Samsung's
+     // established remote-channel launch event. The TV error confirms the
+     // first method was rejected, so this does not issue two blind launches.
+     if(ws&&ws.readyState===1){
+      ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.apps.launch",to:"host",data:{appId:message.id,action_type:"DEEP_LINK",metaTag:""}}}));
+      setStatus("Standard launch was rejected; trying Samsung Remote launch…");
+     }else setStatus("TV rejected app launch: "+(message.error.message||message.error.code||"unknown error"));
+    }
    }catch{}
   };
   controlSocket.onerror=()=>{if(controlSocket===wsControl)controlReady=false};

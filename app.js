@@ -151,7 +151,7 @@ async function openBrightness(){
  }
  setStatus("Expert Settings opened — Brightness selected",true);
 }
-document.querySelectorAll("[data-key]").forEach(b=>b.addEventListener("click",()=>key(b.dataset.key)));
+document.querySelectorAll("[data-key]").forEach(b=>b.addEventListener("click",()=>{if(!recordingMacro)key(b.dataset.key)}));
 const quickSettingsButton=$("#quickSettingsButton");
 if(quickSettingsButton)quickSettingsButton.addEventListener("click",openBrightness);function render(){const root=$("#apps");root.replaceChildren();shortcuts.forEach((a,i)=>{const b=document.createElement("button");b.className="appbtn";b.innerHTML=`<span class="emoji">${safe(a.icon||"📱")}</span><span>${safe(a.name||"App")}</span>`;b.onclick=()=>launch(i);root.append(b)})}function saveMacros(){localStorage.setItem("riq-macros",JSON.stringify(macros));renderMacros()}
 const allowedMacroKeys=new Set(["KEY_POWER","KEY_SETTINGS","KEY_UP","KEY_DOWN","KEY_LEFT","KEY_RIGHT","KEY_ENTER","KEY_RETURN","KEY_HOME","KEY_MENU","KEY_SOURCE","KEY_EXIT","KEY_INFO","KEY_GUIDE","KEY_TOOLS","KEY_VOLUP","KEY_VOLDOWN","KEY_MUTE","KEY_CHUP","KEY_CHDOWN","KEY_PLAY","KEY_PAUSE","KEY_STOP","KEY_REWIND","KEY_FF","KEY_RECORD","KEY_RED","KEY_GREEN","KEY_YELLOW","KEY_BLUE",...Array.from({length:10},(_,i)=>"KEY_"+i)]);
@@ -165,6 +165,11 @@ $("#recordMacro")?.addEventListener("click",()=>{if(recordingMacro){stopMacroRec
 $("#stopMacroRecording")?.addEventListener("click",()=>stopMacroRecording(true));
 document.addEventListener("pointerup",finishRecordedKey,true);
 document.addEventListener("pointercancel",finishRecordedKey,true);
+// Prevent iOS long-press callouts, text selection and gesture zoom on remote controls.
+document.querySelectorAll("button[data-key],#quickSettingsButton,#exitOverlaysButton").forEach(control=>{
+ control.addEventListener("contextmenu",e=>e.preventDefault());
+ control.addEventListener("gesturestart",e=>e.preventDefault());
+});
 document.querySelectorAll("[data-key]").forEach(btn=>btn.addEventListener("pointerdown",e=>{if(recordingMacro){recordingKey={key:btn.dataset.key,started:Date.now(),pointerId:e.pointerId}}}));
 function resetMacroEditor(){editingMacroIndex=-1;$("#macroName").value="";$("#macroKeys").value="";$("#macroIcon").value="⚡";$("#macroDelay").value="350";$("#saveMacro").textContent="Save macro";stopMacroRecording()}
 function createMacro(){const name=$("#macroName").value.trim(),icon=$("#macroIcon").value.trim()||"⚡",raw=$("#macroKeys").value.trim(),delay=Math.max(100,Math.min(3000,Number($("#macroDelay").value)||350));const steps=Array.from(raw.matchAll(/(KEY_[A-Z0-9_]+)(?:\s*\((\d+)\s*ms(?:\s+wait\s+(\d+)\s*ms)?\))?/gi),m=>({key:m[1].toUpperCase(),duration:m[2]?Number(m[2]):150,...(m[3]?{wait:Number(m[3])}:{})}));if(!name){setStatus("Enter a name for the macro");$("#macroName").focus();return}if(!steps.length||steps.length>30||steps.some(s=>!allowedMacroKeys.has(s.key))){setStatus("Record or enter 1–30 valid Samsung keys");return}const keys=steps.map(s=>s.key);const saved={name,icon,keys,steps,delay};if(editingMacroIndex>=0&&macros[editingMacroIndex]){macros[editingMacroIndex]=saved;setStatus("Updated macro: "+name,true)}else{macros.push(saved);setStatus("Saved macro: "+name,true)}recordedMacroSteps=[];resetMacroEditor();saveMacros()}

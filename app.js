@@ -1,8 +1,24 @@
-const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg");page.hidden=false;page.classList.add("active");$(".shell").hidden=true;window.scrollTo(0,0)}function closeSettings(){const page=$("#dlg");page.hidden=true;page.classList.remove("active");$(".shell").hidden=false;window.scrollTo(0,0)}let ws=null,wsControl=null,controlReady=false,reconnectTimer=null,reconnectAttempts=0;const reconnectDelays=[1500,3000,6000,12000,30000];function scheduleReconnect(targetIP){if(reconnectTimer||reconnectAttempts>=reconnectDelays.length||localStorage.getItem("riq-last-good-ip")!==targetIP)return;const delay=reconnectDelays[reconnectAttempts++];setStatus("Connection lost — retrying in "+Math.round(delay/1000)+"s…");reconnectTimer=setTimeout(()=>{reconnectTimer=null;if(($("#tvip").value.trim()||"")!==targetIP)return;connect(true)},delay)}const status=$(".status"),statusText=$("#status"),led=$("#led");let ip=localStorage.getItem("riq-ip")||"";$("#tvip").value=ip;const defaults=[{name:"Netflix",icon:"🎬",id:"Netflix"},{name:"YouTube",icon:"▶️",id:"YouTube"},{name:"Prime Video",icon:"📺",id:"Amazon"},{name:"Shortcut 4",icon:"＋",id:""}];let shortcuts=JSON.parse(localStorage.getItem("riq-apps")||"null")||defaults;shortcuts.forEach(a=>{if(["Netflix","YouTube","Amazon"].includes(a.id))a.id="";});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));let discoveredApps=[];let appScanTimer=null;let macros=JSON.parse(localStorage.getItem("riq-macros")||"[]");if(!Array.isArray(macros))macros=[];let macroRunning=false;let editingMacroIndex=-1;let diagnosticState="Not started";let diagnosticError="";let diagnosticUpdated="";let activeSocketIP="not started";let lastSocketEvent="none";let socketCloseCode="none";let socketCloseReason="none";let socketEverOpened=false;let tlsProbeState="Not tested";function setStatus(t,on=false){statusText.textContent=t;status.classList.toggle("online",on);diagnosticState=t;diagnosticUpdated=new Date().toISOString()}function showDiagnostics(){const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;const details={mode:standalone?"Home Screen standalone":"Browser tab",origin:location.origin,protocol:location.protocol,secureContext:window.isSecureContext,hostname:location.hostname,ipField:$("#tvip").value.trim()||"empty",storedTVIP:localStorage.getItem("riq-ip")||"not set",savedTVAuthorisationTokenPresent:!!(localStorage.getItem("riq-token-"+($("#tvip").value.trim()||""))||localStorage.getItem("riq-token")),activeWebSocketTVIP:activeSocketIP,webSocketURL:activeSocketIP==="not started"?"not created":`wss://${activeSocketIP}:8002/api/v2/channels/samsung.remote.control`,lastSocketEvent,socketEverOpened, socketCloseCode,socketCloseReason,webSocketState:ws?["CONNECTING","OPEN","CLOSING","CLOSED"][ws.readyState]||ws.readyState:"not created",diagnosticStatus:diagnosticState,lastUpdate:diagnosticUpdated||"not yet",lastSocketError:diagnosticError||"none",tvHttpsProbe:tlsProbeState,serviceWorkerController:!!navigator.serviceWorker?.controller,userAgent:navigator.userAgent};const out=$("#connectionDiagnostics");if(out)out.textContent=Object.entries(details).map(([k,v])=>k+": "+v).join("\n")}async function testTVTLS(){const target=$("#tvip").value.trim();if(!target){tlsProbeState="Not run: enter the TV IP first";showDiagnostics();return}tlsProbeState="Testing HTTPS/TLS at "+target+":8002…";showDiagnostics();let timer;try{const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("timeout")),7000)});const request=fetch("https://"+target+":8002/api/v2/",{method:"GET",mode:"no-cors",cache:"no-store",credentials:"omit"});const response=await Promise.race([request,timeout]);tlsProbeState=response.type==="opaque"?"HTTPS/TLS handshake succeeded; server response is opaque (HTTP details unavailable)":"HTTPS probe returned response type "+response.type+" (status "+response.status+")";}catch(e){tlsProbeState=e.message==="timeout"?"HTTPS/TLS probe timed out after 7 seconds":"HTTPS/TLS probe failed before a response; browser does not expose whether certificate or network caused it";}finally{clearTimeout(timer);showDiagnostics()}}function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function connect(isRetry=false,forceNoSavedToken=false){
- if(!isRetry){if(reconnectTimer)clearTimeout(reconnectTimer);reconnectTimer=null;reconnectAttempts=0}
+const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg");page.hidden=false;page.classList.add("active");$(".shell").hidden=true;window.scrollTo(0,0)}function closeSettings(){const page=$("#dlg");page.hidden=true;page.classList.remove("active");$(".shell").hidden=false;window.scrollTo(0,0)}let ws=null,wsControl=null,controlReady=false,reconnectTimer=null,reconnectAttempts=0;const reconnectDelays=[1500,3000,6000,12000,30000];function scheduleReconnect(targetIP){if(reconnectTimer||reconnectAttempts>=reconnectDelays.length||localStorage.getItem("riq-last-good-ip")!==targetIP)return;const delay=reconnectDelays[reconnectAttempts++];setStatus("Connection lost — retrying in "+Math.round(delay/1000)+"s…");reconnectTimer=setTimeout(()=>{reconnectTimer=null;if(($("#tvip").value.trim()||"")!==targetIP)return;connect(true)},delay)}const status=$(".status"),statusText=$("#status"),led=$("#led");let ip=localStorage.getItem("riq-ip")||"";$("#tvip").value=ip;const defaults=[{name:"Netflix",icon:"🎬",id:"Netflix"},{name:"YouTube",icon:"▶️",id:"YouTube"},{name:"Prime Video",icon:"📺",id:"Amazon"},{name:"Shortcut 4",icon:"＋",id:""}];let shortcuts=JSON.parse(localStorage.getItem("riq-apps")||"null")||defaults;shortcuts.forEach(a=>{if(["Netflix","YouTube","Amazon"].includes(a.id))a.id="";});localStorage.setItem("riq-apps",JSON.stringify(shortcuts));let discoveredApps=[];let appScanTimer=null;let macros=JSON.parse(localStorage.getItem("riq-macros")||"[]");if(!Array.isArray(macros))macros=[];let macroRunning=false;let editingMacroIndex=-1;let samsungLanFallbackTried=false;let diagnosticState="Not started";let diagnosticError="";let diagnosticUpdated="";let activeSocketIP="not started";let lastSocketEvent="none";let socketCloseCode="none";let socketCloseReason="none";let socketEverOpened=false;let tlsProbeState="Not tested";function setStatus(t,on=false){statusText.textContent=t;status.classList.toggle("online",on);diagnosticState=t;diagnosticUpdated=new Date().toISOString()}function showDiagnostics(){const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;const details={mode:standalone?"Home Screen standalone":"Browser tab",origin:location.origin,protocol:location.protocol,secureContext:window.isSecureContext,hostname:location.hostname,ipField:$("#tvip").value.trim()||"empty",storedTVIP:localStorage.getItem("riq-ip")||"not set",savedTVAuthorisationTokenPresent:!!(localStorage.getItem("riq-token-"+($("#tvip").value.trim()||""))||localStorage.getItem("riq-token")),samsungLanFallbackTried,activeWebSocketTVIP:activeSocketIP,webSocketURL:activeSocketIP==="not started"?"not created":`wss://${activeSocketIP}:8002/api/v2/channels/samsung.remote.control`,lastSocketEvent,socketEverOpened, socketCloseCode,socketCloseReason,webSocketState:ws?["CONNECTING","OPEN","CLOSING","CLOSED"][ws.readyState]||ws.readyState:"not created",diagnosticStatus:diagnosticState,lastUpdate:diagnosticUpdated||"not yet",lastSocketError:diagnosticError||"none",tvHttpsProbe:tlsProbeState,serviceWorkerController:!!navigator.serviceWorker?.controller,userAgent:navigator.userAgent};const out=$("#connectionDiagnostics");if(out)out.textContent=Object.entries(details).map(([k,v])=>k+": "+v).join("\n")}async function testTVTLS(){const target=$("#tvip").value.trim();if(!target){tlsProbeState="Not run: enter the TV IP first";showDiagnostics();return}tlsProbeState="Testing HTTPS/TLS at "+target+":8002…";showDiagnostics();let timer;try{const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("timeout")),7000)});const request=fetch("https://"+target+":8002/api/v2/",{method:"GET",mode:"no-cors",cache:"no-store",credentials:"omit"});const response=await Promise.race([request,timeout]);tlsProbeState=response.type==="opaque"?"HTTPS/TLS handshake succeeded; server response is opaque (HTTP details unavailable)":"HTTPS probe returned response type "+response.type+" (status "+response.status+")";}catch(e){tlsProbeState=e.message==="timeout"?"HTTPS/TLS probe timed out after 7 seconds":"HTTPS/TLS probe failed before a response; browser does not expose whether certificate or network caused it";}finally{clearTimeout(timer);showDiagnostics()}}function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}async function trySamsungLanFallback(targetIP){
+ if(samsungLanFallbackTried)return false;
+ samsungLanFallbackTried=true;
+ setStatus("IP connection failed — checking the Samsung.lan hostname…");
+ try{
+  const response=await fetch("https://Samsung.lan:8002/api/v2/",{method:"GET",mode:"no-cors",cache:"no-store",credentials:"omit"});
+  if(response.type==="opaque"||response.ok){
+   if(($("#tvip").value.trim()||"")!==targetIP)return false;
+   setStatus("Samsung.lan responds — retrying the secure TV connection…");
+   connect(false,true,"Samsung.lan");
+   return true;
+  }
+ }catch{}
+ return false;
+}
+function connect(isRetry=false,forceNoSavedToken=false,hostOverride=""){
+ if(!isRetry){if(reconnectTimer)clearTimeout(reconnectTimer);reconnectTimer=null;reconnectAttempts=0;if(!hostOverride)samsungLanFallbackTried=false}
  ip=$("#tvip").value.trim();
  if(!ip){setStatus("Enter TV IP address");return}
- activeSocketIP=ip;
+ const socketHost=hostOverride||ip;
+ activeSocketIP=socketHost;
  localStorage.setItem("riq-ip",ip);
  try{
   if(ws)ws.close();
@@ -19,12 +35,12 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
    tokenFallbackStarted=true;
    localStorage.removeItem(tokenKey);localStorage.removeItem("riq-token");
    setStatus("Saved TV authorisation failed — retrying without the saved token…");
-   window.setTimeout(()=>{if(($("#tvip").value.trim()||"")===ip)connect(false,true)},400);
+   window.setTimeout(()=>{if(($("#tvip").value.trim()||"")===ip)connect(false,true,socketHost)},400);
    return true;
   }
   setStatus(savedToken?"Reconnecting with saved TV authorisation…":"Checking secure connection…");
   const tokenParam=savedToken?"&token="+encodeURIComponent(savedToken):"";
-  ws=new WebSocket(`wss://${ip}:8002/api/v2/channels/samsung.remote.control?name=${encoded}${tokenParam}`);
+  ws=new WebSocket(`wss://${socketHost}:8002/api/v2/channels/samsung.remote.control?name=${encoded}${tokenParam}`);
   const socket=ws;
   const handshakeTimer=setTimeout(()=>{
    if(socket!==ws||channelReady||failed)return;
@@ -42,7 +58,7 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
    // Samsung's Standard app-launch API uses a separate control WebSocket at /api/v2.
    // It is independent of the remote-control socket used for keys and Remote launches.
    const controlTokenParam=savedToken?"&token="+encodeURIComponent(savedToken):"";
-   const controlSocket=new WebSocket(`wss://${ip}:8002/api/v2?name=${encoded}${controlTokenParam}`);
+   const controlSocket=new WebSocket(`wss://${socketHost}:8002/api/v2?name=${encoded}${controlTokenParam}`);
    wsControl=controlSocket;
    controlSocket.onmessage=e=>{
     if(controlSocket!==wsControl)return;
@@ -108,8 +124,7 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
    lastSocketEvent="error";diagnosticError="WebSocket error event; browser does not expose the underlying cause";diagnosticUpdated=new Date().toISOString();
    failed=true;clearTimeout(handshakeTimer);
    if(retryWithoutSavedToken())return;
-   setStatus("Secure WebSocket failed. Check diagnostics for the close details.");
-   scheduleReconnect(ip);
+   setStatus("Secure WebSocket failed. Checking Samsung.lan as an alternate certificate hostname…");
   };
   ws.onclose=e=>{
    if(socket!==ws)return;
@@ -117,6 +132,7 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
    clearTimeout(handshakeTimer);
    if(channelReady){setStatus("Disconnected");scheduleReconnect(ip);return}
    if(retryWithoutSavedToken())return;
+   if(!opened&&!channelReady){trySamsungLanFallback(ip).then(used=>{if(!used&&failed)scheduleReconnect(ip)});return;}
    if(failed){scheduleReconnect(ip);return}
    if(opened)setStatus(`WebSocket closed before Samsung connected (code ${e.code||"unknown"}).`);
    else setStatus(`Connection closed before opening (code ${e.code||"unknown"}). Check the TV IP and secure connection.`);

@@ -389,7 +389,7 @@ copyTVTokenButton?.addEventListener("click",async()=>{
 pasteTVTokenButton?.addEventListener("click",async()=>{
  try{
   const token=(await navigator.clipboard.readText()).trim();
-  if(!token||token.length>512||/\\s/.test(token)){if(tokenTransferStatus)tokenTransferStatus.textContent="Clipboard does not contain a valid Samsung token.";return}
+  if(!token||token.length>512||/\s/.test(token)){if(tokenTransferStatus)tokenTransferStatus.textContent="Clipboard does not contain a valid Samsung token.";return}
   const target=$("#tvip").value.trim();
   if(!target){if(tokenTransferStatus)tokenTransferStatus.textContent="Enter the TV IP address first.";return}
   localStorage.setItem("riq-token-"+target,token);

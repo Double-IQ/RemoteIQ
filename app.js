@@ -35,7 +35,7 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
    try{
     const m=JSON.parse(e.data);
     if(m.event==="ms.channel.connect"){
-     channelReady=true;clearTimeout(handshakeTimer);
+     channelReady=true;clearTimeout(handshakeTimer);reconnectAttempts=0;if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}
      // Remember only a connection that Samsung has actually accepted.
      localStorage.setItem("riq-last-good-ip",ip);
      localStorage.setItem("riq-ip",ip);

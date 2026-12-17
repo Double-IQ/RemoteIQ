@@ -22,7 +22,7 @@ function connect(isRetry=false,forceNoSavedToken=false,hostOverride=""){
   const standaloneMode=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
   // Keep the Home Screen PWA identity separate from Safari tabs. Samsung may
   // associate authorisation with the client name as well as its saved token.
-  const clientName=standaloneMode?"RemoteIQ Home Screen":"RemoteIQ";
+  const clientName="RemoteIQ";
   const encoded=btoa(clientName).replace(/=+$/,"");
   // Samsung issues a per-device authorisation token after the first approved connection.
   // Keep it per TV and present it on subsequent WebSocket handshakes.

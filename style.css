@@ -1,19 +1,12 @@
 *{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 15px env(safe-area-inset-bottom);background:#0b111a;color:#f4f7fc;font-family:system-ui,-apple-system,sans-serif}.shell{max-width:500px;margin:auto;padding:18px 0 28px}header{display:flex;justify-content:space-between;align-items:center}small{font-size:10px;letter-spacing:2px;color:#8295ad}h1{font-size:25px;letter-spacing:2px;margin:5px 0}h1 span{color:#55aaff}.power{width:58px;height:58px;border-radius:50%;font-size:26px;color:#ff687c;background:#311d27;border-color:#663440}.status{display:flex;align-items:center;gap:8px;color:#9aabc0;font-size:13px;margin:14px 0}.status i{width:8px;height:8px;border-radius:50%;background:#68778b}.status.online i{background:#45d5a0;box-shadow:0 0 9px #45d5a0}.status button{margin-left:auto;background:transparent;border:0;font-size:22px;color:#a2b3c7}.card{background:linear-gradient(145deg,#182332,#121a25);border:1px solid #27364a;border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 8px 25px #0002}.pad{display:grid;grid-template:60px 60px 60px/1fr 1fr 1fr;gap:9px;max-width:300px;margin:auto}.pad .up{grid-area:1/2}.pad .left{grid-area:2/1}.pad .ok{grid-area:2/2;background:#203a56;color:#78c0ff;font-weight:800}.pad .right{grid-area:2/3}.pad .down{grid-area:3/2}.quick{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}button{min-height:46px;border-radius:13px;border:1px solid #2c3b50;background:#222e3d;color:#f4f7fb;font-weight:600;font-size:15px;touch-action:manipulation}button:active{transform:scale(.97);background:#30445b}head{display:flex;align-items:center;justify-content:space-between}.head h2{font-size:12px;letter-spacing:1.8px;color:#9fb1c7;margin:0}.head button{min-height:33px;padding:0 13px;font-size:12px}.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:13px}.appbtn{min-height:75px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px}.appbtn .emoji{font-size:24px}.media{display:flex;gap:8px}.media button{flex:1;font-size:18px}.foot{text-align:center;color:#6e8097;font-size:11px}dialog{width:min(92vw,460px);max-height:85vh;overflow:auto;background:#141e2b;color:#f4f7fb;border:1px solid #34465d;border-radius:20px;padding:20px}dialog::backdrop{background:#0009}dialog h2{margin-top:0}dialog label{display:block;color:#a5b6cb;font-size:13px;margin:10px 0 5px}input{width:100%;padding:12px;border-radius:11px;background:#0b121c;color:white;border:1px solid #35465b;font-size:16px}.note{color:#8c9db2;font-size:12px;line-height:1.5}.primary{width:100%;background:#1767b4;border-color:#3489d2;margin:8px 0}.close{float:right;border:0;background:none;min-height:30px}.row{display:grid;grid-template-columns:1fr 1fr 70px;gap:7px;margin:9px 0}.row input{min-width:0}hr{border:0;border-top:1px solid #2b3b4e;margin:17px 0}@media(min-width:420px){.apps{gap:12px}}
-.voice-card{display:flex;align-items:center;justify-content:space-between;gap:14px;border-color:#285078;background:linear-gradient(120deg,#172b40,#121c29)}
-.voice-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
-.voice-copy strong{font-size:11px;letter-spacing:1.6px;color:#78bfff}
-.voice-copy span{font-size:12px;line-height:1.4;color:#a9b9cc}
-.voice-btn{flex:0 0 54px;width:54px;height:54px;min-height:54px;border-radius:50%;font-size:23px;background:#174b78;border:1px solid #3b91d0;box-shadow:0 0 0 4px #1a3a56}
-.voice-btn.listening{background:#8b3040;border-color:#ff8290;animation:voicePulse 1.15s infinite}
-@keyframes voicePulse{0%,100%{box-shadow:0 0 0 4px #552733}50%{box-shadow:0 0 0 10px #552733,0 0 22px #e65a70}}
+
 
 .keyboard-launch{padding:10px}
 .keyboard-launch button{width:100%;background:#174b78;border-color:#347eb5;color:#d9efff}
 .keyboard-dialog textarea{display:block;width:100%;min-height:100px;resize:vertical;padding:13px;border-radius:12px;background:#0b121c;color:#fff;border:1px solid #35465b;font:16px system-ui,-apple-system,sans-serif}
 .keyboard-dialog .primary{margin-top:12px}
 
-.voice-actions{display:flex;align-items:center;gap:12px;flex:0 0 auto}
-.voice-mode{min-height:36px;padding:0 11px;border-radius:18px;background:#20364d;border-color:#42627f;color:#a9d8ff;font-size:10px;letter-spacing:1px}
+
 
 #shortcutTarget{width:100%;padding:11px;border-radius:10px;background:#0b121c;color:#f4f7fb;border:1px solid #34465d;margin:4px 0 10px}
 #discoveredApps{display:grid;gap:7px;margin:8px 0}
@@ -44,20 +37,6 @@
 .mode-choice{min-height:38px;border:1px solid transparent;background:transparent;color:#8298b1;font-size:11px;letter-spacing:1px;text-transform:uppercase}
 .mode-choice.active{background:#1b3a56;border-color:#3b709d;color:#c6e6ff;box-shadow:inset 0 0 0 1px #284c6b}
 #touchpadPanel[hidden],#dpadPanel[hidden]{display:none!important}
-
-/* Keep Voice and Keyboard side by side on phone screens */
-@media(max-width:600px){
- .voice-keyboard-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;align-items:stretch}
- .voice-keyboard-row>.card{min-width:0;margin:0}
- .voice-keyboard-row .voice-card{padding:12px 10px;gap:6px;min-height:76px}
- .voice-keyboard-row .voice-copy strong{font-size:10px;letter-spacing:1px}
- .voice-keyboard-row .voice-copy span{font-size:10px;line-height:1.25}
- .voice-keyboard-row .voice-actions{gap:6px}
- .voice-keyboard-row .voice-mode{padding:0 7px;font-size:9px;min-height:32px}
- .voice-keyboard-row .voice-btn{width:42px;height:42px;min-height:42px;flex-basis:42px;font-size:19px}
- .voice-keyboard-row .keyboard-launch{display:flex;align-items:center;justify-content:center;padding:10px}
- .voice-keyboard-row .keyboard-launch button{height:100%;min-height:54px;padding:8px 5px;font-size:12px}
-}
 
 /* Recording bar sits in normal page flow above the remote, never over it */
 .recording-bar{position:relative;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:10px 12px;border:1px solid #39d98a;border-radius:14px;background:#102d25;color:#c8ffe1;box-shadow:0 5px 18px #0005;font-size:12px}.recording-bar[hidden]{display:none!important}.recording-bar button{min-height:36px;padding:0 12px;background:#174b38;border-color:#39a978;color:#e0fff0;font-size:12px;white-space:nowrap}

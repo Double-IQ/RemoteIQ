@@ -291,57 +291,6 @@ function sendTextToTV(text){
  ws.send(JSON.stringify({method:"ms.remote.control",params:{TypeOfRemote:"SendInputEnd"}}));
  return true;
 }
-// Voice control uses the browser's built-in speech recognition.
-const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-const voiceBtn=$("#voiceBtn"),voiceText=$("#voiceText"),voiceModeBtn=$("#voiceMode");
-let recognizer=null,listening=false,voiceMode="commands";
-voiceModeBtn.addEventListener("click",()=>{
- voiceMode=voiceMode==="commands"?"dictation":"commands";
- voiceModeBtn.textContent=voiceMode==="commands"?"COMMANDS":"DICTATION";
- voiceFeedback(voiceMode==="commands"?"Command mode: speak remote commands.":"Dictation mode: select a text field on the TV, then speak to type.");
-});
-function voiceFeedback(message){voiceText.textContent=message}
-function runVoiceCommand(raw){
- if(voiceMode==="dictation"){
-  if(sendTextToTV(raw))voiceFeedback("Typed on TV: "+raw);
-  else voiceFeedback("TV is not connected. Reconnect before dictating.");
-  return;
- }
- const spoken=raw.toLowerCase().trim().replace(/[.!?,]/g,"").replace(/\s+/g," ");
- voiceFeedback('Heard: "'+raw+'"');
- const send=k=>key(k);
- const simple={
-  "volume up":"KEY_VOLUP","turn volume up":"KEY_VOLUP","louder":"KEY_VOLUP",
-  "volume down":"KEY_VOLDOWN","turn volume down":"KEY_VOLDOWN","quieter":"KEY_VOLDOWN",
-  "mute":"KEY_MUTE","mute the tv":"KEY_MUTE",
-  "power off":"KEY_POWER","turn off":"KEY_POWER","power on":"KEY_POWER","turn on":"KEY_POWER",
-  "home":"KEY_HOME","go home":"KEY_HOME","back":"KEY_RETURN","go back":"KEY_RETURN",
-  "settings":"KEY_TOOLS","open settings":"KEY_TOOLS","quick settings":"KEY_TOOLS","menu":"KEY_MENU","source":"KEY_SOURCE","input":"KEY_SOURCE",
-  "up":"KEY_UP","down":"KEY_DOWN","left":"KEY_LEFT","right":"KEY_RIGHT",
-  "select":"KEY_ENTER","okay":"KEY_ENTER","ok":"KEY_ENTER","enter":"KEY_ENTER",
-  "play":"KEY_PLAY","pause":"KEY_PLAY","stop":"KEY_STOP",
-  "channel up":"KEY_CHUP","next channel":"KEY_CHUP","channel down":"KEY_CHDOWN","previous channel":"KEY_CHDOWN"
- };
- if(simple[spoken]){send(simple[spoken]);return}
- let m=spoken.match(/^(?:go to )?channel (\d{1,3})$/);
- if(m){for(const digit of m[1])send("KEY_"+digit);send("KEY_ENTER");return}
- m=spoken.match(/^(?:open|launch|start) (.+)$/);
- if(m){const wanted=m[1];const index=shortcuts.findIndex(a=>a.name.toLowerCase()===wanted||a.name.toLowerCase().includes(wanted));if(index>=0){launch(index);return}}
- voiceFeedback('Not recognised. Try "volume up", "go home" or "open Netflix".');
-}
-function toggleVoice(){
- if(!SpeechRecognition){voiceFeedback("Speech recognition is not available in this browser. Try the latest Safari on iPhone.");return}
- if(listening){recognizer.stop();return}
- recognizer=new SpeechRecognition();recognizer.lang="en-ZA";recognizer.continuous=false;recognizer.interimResults=true;recognizer.maxAlternatives=1;
- recognizer.onstart=()=>{listening=true;voiceBtn.classList.add("listening");voiceBtn.textContent="■";voiceFeedback("Listening… speak now")};
- recognizer.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const phrase=e.results[i][0].transcript;if(e.results[i].isFinal)runVoiceCommand(phrase);else interim+=phrase}if(interim)voiceFeedback("Hearing: "+interim)};
- recognizer.onerror=e=>{voiceFeedback(e.error==="not-allowed"?"Microphone permission denied. Allow microphone access in Safari.":"Voice recognition error: "+e.error)};
- recognizer.onend=()=>{listening=false;voiceBtn.classList.remove("listening");voiceBtn.textContent="🎙"};
- try{recognizer.start()}catch(e){voiceFeedback("Could not start the microphone. Please try again.")}
-}
-voiceBtn.addEventListener("click",toggleVoice);
-
-
 // On-screen keyboard: Samsung accepts UTF-8 text encoded as base64.
 const keyboardDlg=$("#keyboardDlg"),tvText=$("#tvText"),keyboardStatus=$("#keyboardStatus");
 $("#keyboardOpen").addEventListener("click",()=>{

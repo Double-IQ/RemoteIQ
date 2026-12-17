@@ -375,6 +375,30 @@ if(lastGoodIp){
  setStatus("Reconnecting to your last TV…");
  window.setTimeout(()=>connect(),250);
 }
+
+// User-initiated, same-device token transfer between Safari and the installed PWA.
+// The Samsung token is never placed in a URL, sent to our server, or logged.
+const copyTVTokenButton=$("#copyTVToken"),pasteTVTokenButton=$("#pasteTVToken"),tokenTransferStatus=$("#tokenTransferStatus");
+copyTVTokenButton?.addEventListener("click",async()=>{
+ const target=$("#tvip").value.trim();
+ const token=localStorage.getItem("riq-token-"+target)||localStorage.getItem("riq-token")||"";
+ if(!token){if(tokenTransferStatus)tokenTransferStatus.textContent="No Samsung authorisation token is saved in this browser.";return}
+ try{await navigator.clipboard.writeText(token);if(tokenTransferStatus)tokenTransferStatus.textContent="TV authorisation copied. Now open the Home Screen app and tap Import authorisation."}
+ catch{if(tokenTransferStatus)tokenTransferStatus.textContent="Clipboard access was blocked. Allow clipboard access and try again."}
+});
+pasteTVTokenButton?.addEventListener("click",async()=>{
+ try{
+  const token=(await navigator.clipboard.readText()).trim();
+  if(!token||token.length>512||/\s/.test(token)){if(tokenTransferStatus)tokenTransferStatus.textContent="Clipboard does not contain a valid Samsung token.";return}
+  const target=$("#tvip").value.trim();
+  if(!target){if(tokenTransferStatus)tokenTransferStatus.textContent="Enter the TV IP address first.";return}
+  localStorage.setItem("riq-token-"+target,token);
+  localStorage.setItem("riq-token",token);
+  if(tokenTransferStatus)tokenTransferStatus.textContent="Samsung authorisation imported for this TV. Reconnecting…";
+  connect();
+ }catch{if(tokenTransferStatus)tokenTransferStatus.textContent="Clipboard access was blocked. Tap Allow if prompted, then try again."}
+});
+
 $("#findApps").addEventListener("click",findTVApps);$("#saveMacro").addEventListener("click",createMacro);
 
 

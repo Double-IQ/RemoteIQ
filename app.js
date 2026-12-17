@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
  // fetch can fail independently of the TV's WebSocket endpoint.
  samsungLanFallbackTried=true;
  setStatus("Retrying the TV WebSocket directly through Samsung.lan…");
- connect(false,true,"Samsung.lan");
+ connect(false,false,"Samsung.lan");
  return true;
 }
 function connect(isRetry=false,forceNoSavedToken=false,hostOverride=""){
@@ -122,7 +122,8 @@ function connect(isRetry=false,forceNoSavedToken=false,hostOverride=""){
    if(socket!==ws||channelReady)return;
    lastSocketEvent="error";diagnosticError="WebSocket error event; browser does not expose the underlying cause";diagnosticUpdated=new Date().toISOString();
    failed=true;clearTimeout(handshakeTimer);
-   if(retryWithoutSavedToken())return;
+   // A pre-open WebSocket error is a transport/TLS failure, not proof that
+   // Samsung rejected the saved token. Preserve authorisation for fallback.
    setStatus("Secure WebSocket failed. Checking Samsung.lan as an alternate certificate hostname…");
   };
   ws.onclose=e=>{
@@ -130,7 +131,8 @@ function connect(isRetry=false,forceNoSavedToken=false,hostOverride=""){
    lastSocketEvent="close";socketCloseCode=String(e.code);socketCloseReason=e.reason||"(no reason supplied)";diagnosticUpdated=new Date().toISOString();
    clearTimeout(handshakeTimer);
    if(channelReady){setStatus("Disconnected");scheduleReconnect(ip);return}
-   if(retryWithoutSavedToken())return;
+   // Only ms.channel.unauthorized proves the saved token is invalid.
+   // Do not erase it merely because the socket failed before opening.
    if(!opened&&!channelReady){trySamsungLanFallback(ip).then(used=>{if(!used&&failed)scheduleReconnect(ip)});return;}
    if(failed){scheduleReconnect(ip);return}
    if(opened)setStatus(`WebSocket closed before Samsung connected (code ${e.code||"unknown"}).`);

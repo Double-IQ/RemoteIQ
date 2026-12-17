@@ -30,6 +30,36 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
    opened=true;socketEverOpened=true;lastSocketEvent="open";diagnosticUpdated=new Date().toISOString();
    setStatus("Secure link opened — waiting for Samsung…");
   };
+  function openControlSocket(){
+   // Samsung's Standard app-launch API uses a separate control WebSocket at /api/v2.
+   // It is independent of the remote-control socket used for keys and Remote launches.
+   const controlTokenParam=savedToken?"&token="+encodeURIComponent(savedToken):"";
+   const controlSocket=new WebSocket(`wss://${ip}:8002/api/v2?name=${encoded}${controlTokenParam}`);
+   wsControl=controlSocket;
+   controlSocket.onmessage=e=>{
+    if(controlSocket!==wsControl)return;
+    try{
+     const message=JSON.parse(e.data);
+     if(message.event==="ms.channel.connect")controlReady=true;
+     if(message.result!==undefined&&message.id){
+      if(message.error){setStatus("TV rejected app launch ("+(message.error.message||message.error.code||"unknown error")+")");}
+      else if(message.result===true||message.result?.visible===true)setStatus("TV confirmed app launch",true);
+      else setStatus("TV responded to the app request; launch status is not confirmed",true);
+     }
+     if(message.error&&message.id){
+      // If Standard is unsupported for this app, retry once through Samsung's
+      // established remote-channel launch event. The TV error confirms the
+      // first method was rejected, so this does not issue two blind launches.
+      if(ws&&ws.readyState===1){
+       ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.apps.launch",to:"host",data:{appId:message.id,action_type:"DEEP_LINK",metaTag:""}}}));
+       setStatus("Standard launch was rejected; trying Samsung Remote launch…");
+      }else setStatus("TV rejected app launch: "+(message.error.message||message.error.code||"unknown error"));
+     }
+    }catch{}
+   };
+   controlSocket.onerror=()=>{if(controlSocket===wsControl)controlReady=false};
+   controlSocket.onclose=()=>{if(controlSocket===wsControl)controlReady=false};
+  }
   ws.onmessage=e=>{
    if(socket!==ws)return;
    try{
@@ -40,6 +70,8 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
      localStorage.setItem("riq-last-good-ip",ip);
      localStorage.setItem("riq-ip",ip);
      setStatus("Connected to Samsung TV",true);
+     // Open the app-launch channel only after the remote-control channel is accepted.
+     if(!wsControl||wsControl.readyState===WebSocket.CLOSED)openControlSocket();
     }
     if(m.event==="ms.channel.unauthorized"){
      clearTimeout(handshakeTimer);
@@ -62,34 +94,7 @@ const $=s=>document.querySelector(s);function openSettings(){const page=$("#dlg"
     if(m.data?.token){localStorage.setItem(tokenKey,m.data.token);localStorage.setItem("riq-token",m.data.token);}
    }catch{}
   };
-  // Samsung's Standard app-launch API uses a separate control WebSocket at /api/v2.
-  // It is independent of the remote-control socket used for keys and Remote launches.
-  const controlTokenParam=savedToken?"&token="+encodeURIComponent(savedToken):"";
-  const controlSocket=new WebSocket(`wss://${ip}:8002/api/v2?name=${encoded}${controlTokenParam}`);
-  wsControl=controlSocket;
-  controlSocket.onmessage=e=>{
-   if(controlSocket!==wsControl)return;
-   try{
-    const message=JSON.parse(e.data);
-    if(message.event==="ms.channel.connect")controlReady=true;
-    if(message.result!==undefined&&message.id){
-     if(message.error){setStatus("TV rejected app launch ("+(message.error.message||message.error.code||"unknown error")+")");}
-     else if(message.result===true||message.result?.visible===true)setStatus("TV confirmed app launch",true);
-     else setStatus("TV responded to the app request; launch status is not confirmed",true);
-    }
-    if(message.error&&message.id){
-     // If Standard is unsupported for this app, retry once through Samsung's
-     // established remote-channel launch event. The TV error confirms the
-     // first method was rejected, so this does not issue two blind launches.
-     if(ws&&ws.readyState===1){
-      ws.send(JSON.stringify({method:"ms.channel.emit",params:{event:"ed.apps.launch",to:"host",data:{appId:message.id,action_type:"DEEP_LINK",metaTag:""}}}));
-      setStatus("Standard launch was rejected; trying Samsung Remote launch…");
-     }else setStatus("TV rejected app launch: "+(message.error.message||message.error.code||"unknown error"));
-    }
-   }catch{}
-  };
-  controlSocket.onerror=()=>{if(controlSocket===wsControl)controlReady=false};
-  controlSocket.onclose=()=>{if(controlSocket===wsControl)controlReady=false};
+
   ws.onerror=()=>{
    if(socket!==ws||channelReady)return;
    lastSocketEvent="error";diagnosticError="WebSocket error event; browser does not expose the underlying cause";diagnosticUpdated=new Date().toISOString();
